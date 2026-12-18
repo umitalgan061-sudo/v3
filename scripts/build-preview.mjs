@@ -29,9 +29,9 @@ export async function buildPreview(root, output) {
   // Never delete existing user files. Refuse a dirty/pre-existing deployment directory.
   // Validate the local executable dependencies before writing the output.
   const sourceHtml=await readFile(join(source,'index.html'),'utf8');
-  for(const match of sourceHtml.matchAll(/<(?:script|link)\\b[^>]*?\\b(?:src|href)=[\"']([^\"']+)[\"'][^>]*>/gi)){
-    const ref=match[1];if(/^(?:https?:|data:|\\/\\/|#)/i.test(ref))continue;
-    const name=ref.split(/[?#]/)[0].replace(/^\\.\\//,'');
+  for(const match of sourceHtml.matchAll(/<(?:script|link)\b[^>]*?\b(?:src|href)=["']([^"']+)["'][^>]*>/gi)){
+    const ref=match[1];if(['https:','http:','data:','//','#'].some(prefix=>ref.toLowerCase().startsWith(prefix)))continue;
+    const raw=ref.split(/[?#]/)[0];const name=raw.startsWith('./')?raw.slice(2):raw;
     if(!ASSETS.includes(name))throw new Error('Local HTML dependency missing from allowlist: '+name);
   }
   await mkdir(dest);
