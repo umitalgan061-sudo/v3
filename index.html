@@ -7755,7 +7755,7 @@ async function findParselGeometry(p) {
   // from proximity or a single result of a broad query.
   if (!p || !p.identity || p.identity.layerId == null || p.identity.objectId == null) return null;
   const id = p.identity;
-  if (id.service !== ABB_BASE || !PARSEL_SEARCH_LAYERS.includes(id.layerId) || !/^\d+$/.test(String(id.objectId))) return null;
+  if (id.schemaVersion !== 1 || id.service !== ABB_BASE || !PARSEL_SEARCH_LAYERS.includes(id.layerId) || !/^\d+$/.test(String(id.objectId)) || typeof id.globalId !== 'string' || !id.globalId.trim()) return null;
   const feats = await queryParselLayer("OBJECTID=" + String(id.objectId), id.layerId);
   if (feats.length !== 1) return null;
   const f = feats[0], props = f.properties || {};
@@ -7765,7 +7765,7 @@ async function findParselGeometry(p) {
   if (!id.globalId || norm(props.globalid ?? props.GlobalID ?? props.GLOBALID) !== norm(id.globalId)) return null;
   if (!p.mahalle || norm(props.mahalleadi ?? props.MahalleAdi) !== norm(p.mahalle)) return null;
   if (norm(props.ada) !== norm(p.ada) || norm(props.parsel) !== norm(p.parsel)) return null;
-  return f.geometry ? f : null;
+  return ['Polygon','MultiPolygon'].includes(f.geometry?.type) && Array.isArray(f.geometry.coordinates) && f.geometry.coordinates.length ? f : null;
 }
 
 function ensureParselHighlightPane() {
