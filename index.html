@@ -3779,18 +3779,11 @@ function showFeaturePopup(feature, cfg, latlng) {
   // anlamlı; Mera/Orman'da ürün önerisi/ekim danışmanlığı sunulmuyor.
   const compareSection = ['Tarla','Parsel'].includes(cfg.label)
     ? (() => {
-        const adaEsc = escapeHtml(String(props.ada ?? '—'));
-        const parselEsc = escapeHtml(String(props.parsel ?? '—'));
-        const mahEsc = escapeHtml(String(props.mahalleadi ?? props.MahalleAdi ?? props.mahalleAdi ?? '—'));
-        const nitelikEsc = escapeHtml(String(props.nitelik ?? cfg.label));
-        const alanArg = Number(props.tapuyuzolcumu ?? props.tapuyuzolc) || 'null';
-        // Parsel Raporu (toprak+iklim+ürün önerisi) sadece Tarla için anlamlı —
-        // Mera/Orman'da ürün önerisi/ekim danışmanlığı zaten sunulmuyor.
         const reportBtn = cfg.label === 'Tarla'
-          ? `<button class="popup-button" style="flex:1;" onclick="printParcelReport('${adaEsc}','${parselEsc}','${mahEsc}','${nitelikEsc}',${latlng.lat},${latlng.lng},${alanArg})">🖨️ Parsel Raporu</button>`
+          ? '<button class="popup-button" style="flex:1;" id="parcel-report-action">🖨️ Parsel Raporu</button>'
           : '';
         return `<div class="popup-section" style="display:flex;gap:8px;">
-          <button class="popup-button" style="flex:1;" onclick="addToParselCompare('${adaEsc}','${parselEsc}','${mahEsc}',${latlng.lat},${latlng.lng},${alanArg})">📊 Karşılaştırmaya Ekle</button>
+          <button class="popup-button" style="flex:1;" id="parcel-compare-action">📊 Karşılaştırmaya Ekle</button>
           ${reportBtn}
         </div>`;
       })()
@@ -3810,6 +3803,10 @@ function showFeaturePopup(feature, cfg, latlng) {
   setTimeout(() => {
     if (window.showPopup && typeof window.showPopup === 'function') {
       window.showPopup(title, content, cfg.label === 'Tarla' ? 620 : 550);
+      const args = [String(props.ada ?? '—'), String(props.parsel ?? '—'), String(props.mahalleadi ?? props.MahalleAdi ?? props.mahalleAdi ?? '—')];
+      const area = Number(props.tapuyuzolcumu ?? props.tapuyuzolc) || null;
+      document.getElementById('parcel-compare-action')?.addEventListener('click', () => addToParselCompare(...args, latlng.lat, latlng.lng, area, parcelSourceIdentity(feature)));
+      document.getElementById('parcel-report-action')?.addEventListener('click', () => printParcelReport(...args, String(props.nitelik ?? cfg.label), latlng.lat, latlng.lng, area));
     }
   }, 0);
 
@@ -5651,8 +5648,9 @@ async function queryParselLayer(where, layerId) {
     + `&outFields=*&outSR=4326&f=geojson&resultRecordCount=50`;
   const r = await fetch(url);
   const d = await r.json();
-  if(d.error) throw new Error(d.error.message || 'sorgu hatası');
-  return d.features || [];
+  if(!r.ok || d.error || !Array.isArray(d.features)) throw new Error(d.error?.message || 'sorgu hatası');
+  if(d.exceededTransferLimit || d.properties?.exceededTransferLimit) throw new Error('Kısmi parsel sonucu');
+  return d.features.map(f => ({...f, parcelSource:{service:ABB_BASE, layerId}}));
 }
 
 // Servisteki tüm parsel katmanlarında arar: 0=TÜM (tüm parseller), 1=MERA, 2=TARLA, 3=ORMAN.
@@ -5669,10 +5667,10 @@ async function queryParsel(where) {
   const merged = [];
   for(const feats of results) {
     for(const f of feats) {
-      const key = f.properties?.globalid
-        || `${f.properties?.ada}/${f.properties?.parsel}/${f.properties?.mahalleadi}`;
-      if(seen.has(key)) continue;
-      seen.add(key);
+      const identity = parcelSourceIdentity(f);
+      const key = identity ? JSON.stringify([identity.service, identity.layerId, identity.objectId]) : null;
+      if(key && seen.has(key)) continue;
+      if(key) seen.add(key);
       merged.push(f);
     }
   }
@@ -7708,14 +7706,21 @@ function saveParselCompareList(list) {
   try { localStorage.setItem(PARSEL_COMPARE_KEY, JSON.stringify(list)); } catch(_) {}
 }
 
-function addToParselCompare(ada, parsel, mahalle, lat, lon, alanM2) {
+function parcelSourceIdentity(feature) {
+  const p = feature?.properties || {}, source = feature?.parcelSource;
+  const objectId = String(p.objectid ?? p.OBJECTID ?? '');
+  const globalId = String(p.globalid ?? p.GlobalID ?? p.GLOBALID ?? '').trim();
+  if (!source || source.service !== ABB_BASE || !PARSEL_SEARCH_LAYERS.includes(source.layerId) || !/^\d+$/.test(objectId) || !globalId) return null;
+  return {schemaVersion:1, service:source.service, layerId:source.layerId, objectId, globalId};
+}
+function addToParselCompare(ada, parsel, mahalle, lat, lon, alanM2, identity = null) {
   const list = getParselCompareList();
-  const key = `${ada}/${parsel}/${mahalle}`;
-  if(list.some(p => `${p.ada}/${p.parsel}/${p.mahalle}` === key)) {
+  const key = identity && JSON.stringify([identity.service, identity.layerId, identity.objectId, identity.globalId]);
+  if(key && list.some(p => p.identity && JSON.stringify([p.identity.service,p.identity.layerId,p.identity.objectId,p.identity.globalId]) === key)) {
     showToast('Bu parsel zaten karşılaştırma listesinde.', 'bilgi');
     return;
   }
-  list.push({ada, parsel, mahalle, lat, lon, alanM2, ekilenUrun:''});
+  list.push({ada, parsel, mahalle, lat, lon, alanM2, identity, identityStatus:identity?'source-linked':'incomplete', ekilenUrun:''});
   saveParselCompareList(list);
   showToast(`Parsel karşılaştırma listesine eklendi (${list.length} parsel).`, 'tamam');
 }
@@ -7742,7 +7747,7 @@ async function findParselGeometry(p) {
   // from proximity or a single result of a broad query.
   if (!p || !p.identity || p.identity.layerId == null || p.identity.objectId == null) return null;
   const id = p.identity;
-  if (!PARSEL_SEARCH_LAYERS.includes(id.layerId) || !/^\d+$/.test(String(id.objectId))) return null;
+  if (id.service !== ABB_BASE || !PARSEL_SEARCH_LAYERS.includes(id.layerId) || !/^\d+$/.test(String(id.objectId))) return null;
   const feats = await queryParselLayer("OBJECTID=" + String(id.objectId), id.layerId);
   if (feats.length !== 1) return null;
   const f = feats[0], props = f.properties || {};
