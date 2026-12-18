@@ -2884,7 +2884,8 @@ body.light .qbtn-label small{color:#5c6474;}
 <script src="https://unpkg.com/leaflet-velocity@1.9.1/dist/leaflet-velocity.min.js"></script>
 <script src="gibs-imerg-hls-carbon.js"></script>
 <script src="maptiler-integration.js"></script>
-<script src="maptiler-integration.js"></script>
+
+<script src="provider-client.js"></script>
 <script src="firms-active-fire.js"></script>
 <script>
 // ── POPUP MODAL INITIALIZATION ─────────────────────────────────────────────
@@ -2949,43 +2950,26 @@ let floodData   = null;   // GloFAS nehir debisi
 let climateData = null;   // CMIP6 iklim projeksiyonu (istek üzerine yüklenir)
 let droughtData = null;   // 90 günlük yağış / 30 yıllık normal karşılaştırması
 
-// ── OPEN-METEO ARŞİV ÖNBELLEĞİ ──────────────────────────────────────────────
-// Arşiv API'si sık sayfa yenilemede 429 (Too Many Requests) döndürür. Geçmiş
-// veri gün içinde değişmediğinden cevaplar localStorage'da saklanır; istek
-// başarısız olursa süresi dolmuş kopya da kullanılır.
-const OM_CACHE_PREFIX = 'omc:';
-function omCachePrune() {
-  try {
-    for(let i = localStorage.length - 1; i >= 0; i--) {
-      const k = localStorage.key(i);
-      if(!k || !k.startsWith(OM_CACHE_PREFIX)) continue;
-      let v = null;
-      try { v = JSON.parse(localStorage.getItem(k)); } catch(_) {}
-      if(!v || Date.now() - v.t > 32*86400000) localStorage.removeItem(k);
-    }
-  } catch(_) {}
+// Merkezi JSON istemcisi: eski veri fallback yok, sadece süreli bellek önbelleği.
+const tarimsalPreview = document.body.dataset.tarimsalPreview === 'true';
+const disabledPreviewOverlays = new Set(['s2rgb','ndvi10','s1sar','s3lst','s5p']);
+const providerClient = TarimsalProviders.createClient({preview:tarimsalPreview});
+window.tarimsalProviderClient = providerClient;
+async function fetchJsonCached(url, ttlMs) { return providerClient.get(url,ttlMs); }
+function installProviderStatus(){
+ const panel=document.createElement('details');panel.style.cssText='position:fixed;top:64px;right:8px;z-index:10000;max-width:min(340px,92vw);background:#15202b;color:#fff;border:1px solid #65788a;padding:8px;border-radius:6px;font:12px system-ui';
+ const summary=document.createElement('summary');summary.textContent='Veri servisleri';panel.append(summary);
+ const body=document.createElement('div');body.style.cssText='max-height:50vh;overflow:auto';panel.append(body);
+ const labels={untested:'Henüz sorgulanmadı','not-configured':'Yapılandırılmamış',ok:'Son istek başarılı',slow:'Yavaş','rate-limited':'Kota sınırı','auth-required':'Yetki gerekiyor',unavailable:'Son istek başarısız','not-recently-checked':'Yakın zamanda kontrol edilmedi'};
+ function draw(){body.replaceChildren();for(const s of providerClient.status()){const p=document.createElement('p');p.textContent=s.label+' — '+(labels[s.status]||s.status)+(s.lastSuccess!==null?' · son başarılı istek '+new Date(s.lastSuccess).toLocaleString('tr-TR'):'');body.append(p);}const n=document.createElement('small');n.textContent='Merkezi JSON istekleri; harita tile ve diğer doğrudan istekler dahil değildir.';body.append(n);}
+ panel.addEventListener('toggle',()=>{if(panel.open)draw();});setInterval(()=>{if(panel.open)draw();},5000);document.body.append(panel);
 }
-omCachePrune();
-
-async function fetchJsonCached(url, ttlMs) {
-  const key = OM_CACHE_PREFIX + url;
-  let hit = null;
-  try { hit = JSON.parse(localStorage.getItem(key)); } catch(_) {}
-  if(hit && Date.now() - hit.t < ttlMs) return hit.d;
-  try {
-    const r = await fetch(url);
-    if(!r.ok) throw new Error('HTTP ' + r.status);
-    const d = await r.json();
-    const entry = JSON.stringify({t: Date.now(), d});
-    try { localStorage.setItem(key, entry); }
-    catch(_) { try { omCachePrune(); localStorage.setItem(key, entry); } catch(_) {} }
-    return d;
-  } catch(e) {
-    if(hit) return hit.d;   // süresi geçmiş kopya, hatadan iyidir
-    throw e;
-  }
-}
-
+window.addEventListener('load',()=>{
+ installProviderStatus();
+ if(tarimsalPreview) for(const key of [...disabledPreviewOverlays,'firmspts']){
+   const el=document.getElementById('tog-'+key);if(el){el.setAttribute('aria-disabled','true');el.title='Yetkili sunucu yapılandırılmamış';}
+ }
+});
 // ── HARİTA ─────────────────────────────────────────────────────────────────
 // zoomSnap 0.5: kesirli zoom (ör. 8.5) kullanılabilsin — zoom göstergesi de ondalık destekliyor
 // tapHold: mobil/PWA'da haritaya basılı tutma, masaüstündeki sağ tık menüsüyle
@@ -3161,6 +3145,7 @@ function soilGridsLayer(mapName, layerName) {
 // Sentinel Hub (CDSE) katmanları — secret'i asla içermez, tüm görüntüler
 // sunucumuzdaki sentinelhub-proxy.ashx üzerinden (OAuth secret orada saklanır) çekilir.
 function sentinelLayer(layerKey, opacity) {
+  if(tarimsalPreview) return L.layerGroup(); // Never issue proxy tiles in static preview.
   return L.tileLayer(`sentinelhub-proxy.ashx?action=tile&layer=${layerKey}&z={z}&x={x}&y={y}`, {
     opacity: opacity != null ? opacity : 0.75, maxZoom:16, minZoom:8,
     attribution:'© Copernicus Sentinel / ESA – CDSE'
@@ -3555,6 +3540,10 @@ function renderLegend() {
 }
 
 window.toggleOverlay = function(key, tog) {
+  if(tarimsalPreview && disabledPreviewOverlays.has(key)) {
+    if(tog) {tog.classList.remove('on');tog.setAttribute('aria-disabled','true');}
+    showToast('Bu uydu katmanı için yetkili sunucu yapılandırması gerekiyor.', 'uyari'); return;
+  }
   const lyr = OVERLAYS[key];
   if(!lyr) return;
   haptic();
@@ -4143,7 +4132,7 @@ async function fetchWeather() {
     + `sunrise,sunset,precipitation_probability_max`
     + `&timezone=Europe/Istanbul&forecast_days=10&wind_speed_unit=kmh`;
   // 10 dk önbellek: sık sayfa yenilemede anında açılış + kota koruması;
-  // istek başarısız olursa süresi geçmiş kopyaya düşer (fetchJsonCached).
+  // süre dolduğunda yeni yanıt gerekir; eski veri döndürülmez.
   return fetchJsonCached(url, 10*60*1000);
 }
 
@@ -7003,8 +6992,7 @@ const SENTINEL_STAT_INFO = {
 async function fetchSentinelPointSection(key, lat, lon) {
   const info = SENTINEL_STAT_INFO[key];
   try {
-    const r = await fetch(`sentinelhub-proxy.ashx?action=point&layer=${key}&lat=${lat}&lon=${lon}`);
-    const j = await r.json();
+    const j = await providerClient.get(`sentinelhub-proxy.ashx?action=point&layer=${key}&lat=${lat}&lon=${lon}`);
     if(!j.ok || j.value == null) {
       return `<div class="popup-section"><div class="popup-label">${info.icon} ${info.name}</div>
         <div class="popup-value" style="font-size:10.5px;color:var(--dim);">Bu nokta için son 30 günde bulutsuz/geçerli uydu verisi bulunamadı.</div></div>`;
@@ -7587,35 +7575,19 @@ if(['ilce', 'hava', 'parsel'].includes(pwaShortcutView)) {
   });
 }
 
-// ── ÇEVRİMDIŞI DESTEK KASITLI OLARAK KAPALI ─────────────────────────────
-// Site bilinçli olarak çevrimdışı çalışmıyor (canlı Sentinel/sınır verisinin
-// bayatlaması istenmiyor) — service worker artık register edilmiyor. Daha
-// önceki bir ziyarette kaydolmuş olabilecek eski service worker + önbellek
-// varsa, bu ziyarette temizlenir ki eski istemcilerde de bayat veri kalmasın.
-if('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    // PWA_SCOPE_GUARD_V1 — Tarımsal CBS yalnızca kendi service-worker scope'u
-    // ve kendi ad önekini taşıyan cache'leri temizlesin. Aynı origin altındaki
-    // başka uygulamaların kayıt/cache'lerine dokunulmaz.
-    const tarimsalAppScope = new URL('./', window.location.href).href;
-    navigator.serviceWorker.getRegistrations().then(regs => {
-      regs
-        .filter(reg => reg.scope.startsWith(tarimsalAppScope))
-        .forEach(reg => reg.unregister());
-    });
-    if(window.caches) {
-      caches.keys().then(names => names
-        .filter(name => name.startsWith('tarimsal-cbs-'))
-        .forEach(name => caches.delete(name)));
-    }
-    // No-delete kuralı gereği eski genel temizlik satırları aşağıda korunuyor;
-    // bu erken dönüş onları çalıştırmayarak yalnızca güvenli scoped temizliği uygular.
-    return;
-    navigator.serviceWorker.getRegistrations().then(regs => {
-      regs.forEach(reg => reg.unregister());
-    });
-    if(window.caches) {
-      caches.keys().then(names => names.forEach(name => caches.delete(name)));
+// Canlı veriler için offline API önbelleği kasıtlı olarak kapalıdır.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', async () => {
+    const scope = new URL('./', window.location.href).href;
+    const script = new URL('sw.js', scope).href;
+    try {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.filter(reg => reg.scope === scope &&
+        [reg.active, reg.waiting, reg.installing].some(worker => worker && worker.scriptURL === script))
+        .map(reg => reg.unregister()));
+      if (window.caches) await caches.delete('tarimsal-cbs-v1');
+    } catch (error) {
+      console.warn('Tarımsal CBS PWA temizliği tamamlanamadı', error);
     }
   });
 }
@@ -7761,6 +7733,7 @@ async function openAskiPanel() {
   const m = document.getElementById('aski-modal');
   if(!m) return;
   m.style.display = 'block';
+  if(tarimsalPreview){document.getElementById('aski-content').textContent='ASKİ servisi bu önizlemede yapılandırılmamıştır.';return;}
   document.getElementById('aski-content').innerHTML = askiSkeletonRows(10);
   try {
     const d = await fetchAskiData();

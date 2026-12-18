@@ -1,0 +1,5 @@
+/dist/
+/.firebase/
+/.firebaserc
+/mobile-app/node_modules/
+*.local
