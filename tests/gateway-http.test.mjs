@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {once} from 'node:events';
+import {createGatewayServer} from '../backend/server.mjs';
+import {readBackendStatus} from '../backend-status.mjs';
+test('real HTTP gateway integration',async t=>{
+  const server=createGatewayServer();
+  server.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  t.after(()=>new Promise(resolve=>{server.close(resolve);server.closeAllConnections();}));
+  const base='http://127.0.0.1:'+server.address().port;
+  const origin='https://gateway.example';
+  const result=await readBackendStatus({environment:'test',backendOrigin:origin,approvedOrigins:[origin]},(url,init)=>fetch(base+new URL(url).pathname,init));
+  assert.equal(result.state,'gateway_reachable');
+  assert.equal(result.providers.length,3);
+  assert.ok(result.providers.every(p=>p.status==='configuration_required'));
+  const health=await fetch(base+'/api/v1/health');
+  assert.equal((await health.json()).status,'degraded');
+  assert.equal((await fetch(base+'/proxy?url=http://127.0.0.1')).status,404);
+  assert.equal((await fetch(base+'/api/v1/firms/hotspots')).status,503);
+  assert.equal((await fetch(base+'/api/v1/health',{headers:{Origin:'https://evil.example'}})).status,403);
+  const preflight=await fetch(base+'/api/v1/health',{method:'OPTIONS',headers:{Origin:'https://tarimsalcbs.web.app','Access-Control-Request-Method':'GET'}});
+  assert.equal(preflight.status,204);
+  assert.equal(preflight.headers.get('access-control-allow-origin'),'https://tarimsalcbs.web.app');
+  assert.equal((await fetch(base+'/api/v1/health',{method:'POST',body:'x'})).status,413);
+});
