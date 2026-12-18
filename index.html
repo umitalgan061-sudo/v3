@@ -7706,7 +7706,7 @@ function getParselCompareList() {
   try {
     const records = JSON.parse(localStorage.getItem(PARSEL_COMPARE_KEY) || '[]');
     if (!Array.isArray(records)) return [];
-    return records.filter(p => p && typeof p === 'object' && !Array.isArray(p)).map(p => ({...p, identityStatus:p.identity ? 'source-linked' : 'incomplete'}));
+    return records.filter(p => p && typeof p === 'object' && !Array.isArray(p)).map(p => ({...p, identityStatus:p.identity?.schemaVersion===1 && p.identity.service===ABB_BASE && PARSEL_SEARCH_LAYERS.includes(p.identity.layerId) && /^\d+$/.test(String(p.identity.objectId)) && typeof p.identity.globalId==='string' && p.identity.globalId.trim() ? 'source-linked' : 'incomplete'}));
   } catch { return []; }
 }
 
@@ -7719,7 +7719,7 @@ function parcelSourceIdentity(feature) {
   const objectId = String(p.objectid ?? p.OBJECTID ?? '');
   const globalId = String(p.globalid ?? p.GlobalID ?? p.GLOBALID ?? '').trim();
   if (!source || source.service !== ABB_BASE || !PARSEL_SEARCH_LAYERS.includes(source.layerId) || !/^\d+$/.test(objectId) || !globalId) return null;
-  return {schemaVersion:1, service:source.service, layerId:source.layerId, objectId, globalId};
+  return {schemaVersion:1, service:source.service, layerId:source.layerId, objectId, globalId, district:String(p.ilce ?? p.IlceAdi ?? p.ilceadi ?? '').trim()};
 }
 function addToParselCompare(ada, parsel, mahalle, lat, lon, alanM2, identity = null) {
   const list = getParselCompareList();
@@ -7761,6 +7761,7 @@ async function findParselGeometry(p) {
   const f = feats[0], props = f.properties || {};
   const norm = v => String(v ?? '').normalize('NFC').trim().toLocaleLowerCase('tr-TR');
   if (String(props.objectid ?? props.OBJECTID ?? '') !== String(id.objectId)) return null;
+  if (id.district && norm(props.ilce ?? props.IlceAdi ?? props.ilceadi) !== norm(id.district)) return null;
   if (!id.globalId || norm(props.globalid ?? props.GlobalID ?? props.GLOBALID) !== norm(id.globalId)) return null;
   if (!p.mahalle || norm(props.mahalleadi ?? props.MahalleAdi) !== norm(p.mahalle)) return null;
   if (norm(props.ada) !== norm(p.ada) || norm(props.parsel) !== norm(p.parsel)) return null;
