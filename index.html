@@ -2886,6 +2886,7 @@ body.light .qbtn-label small{color:#5c6474;}
 <script src="maptiler-integration.js"></script>
 
 <script src="provider-client.js"></script>
+<script src="scientific-engine.js"></script>
 <script src="firms-active-fire.js"></script>
 <script>
 // ── POPUP MODAL INITIALIZATION ─────────────────────────────────────────────
@@ -4312,7 +4313,7 @@ function updateRightPanel(d, hi) {
   // Kuraklık uyarısı (90 gün / 30 yıllık normal)
   if(droughtData && droughtData.pct < 75) {
     uyarilar.push({cls: droughtData.pct < 50 ? 'tehlike' : 'dikkat',
-      txt:`🏜️ Kuraklık: son 90 gün yağışı normalin %${droughtData.pct}'i — su bütçenizi planlayın`});
+      txt:`🏜️ Son 90 gün yağışı referansın %${droughtData.pct}'i (yağış açığı göstergesi; SPI/SPEI değil)`});
   }
 
   // 72 saatlik don analizi
@@ -5106,29 +5107,8 @@ function drawMeasureLine() {
   updateMeasureInfo();
 }
 
-function haversine(a, b) {
-  const R = 6371000, toRad = x => x*Math.PI/180;
-  const dLat = toRad(b.lat-a.lat), dLng = toRad(b.lng-a.lng);
-  const s = Math.sin(dLat/2)**2 + Math.cos(toRad(a.lat))*Math.cos(toRad(b.lat))*Math.sin(dLng/2)**2;
-  return 2*R*Math.asin(Math.sqrt(s));
-}
-
-function polygonArea(pts) {
-  // Basit düzlemsel (equirectangular) yaklaşık alan hesaplama - referans enlemde metreye çevrilir
-  if(pts.length < 3) return 0;
-  const lat0 = pts[0].lat * Math.PI/180;
-  const R = 6371000;
-  const xy = pts.map(p => [
-    R * (p.lng*Math.PI/180) * Math.cos(lat0),
-    R * (p.lat*Math.PI/180)
-  ]);
-  let a = 0;
-  for(let i=0;i<xy.length;i++){
-    const [x1,y1] = xy[i], [x2,y2] = xy[(i+1)%xy.length];
-    a += x1*y2 - x2*y1;
-  }
-  return Math.abs(a/2);
-}
+function haversine(a,b) { return TarimsalScience.distance([a.lng,a.lat],[b.lng,b.lat]); }
+function polygonArea(pts) { return TarimsalScience.measurementArea(pts.map(p=>[p.lng,p.lat])); }
 
 function updateMeasureInfo() {
   if(typeof renderLegend === 'function') renderLegend();
@@ -5137,8 +5117,8 @@ function updateMeasureInfo() {
   const distTxt = dist > 1000 ? `${(dist/1000).toFixed(2)} km` : `${dist.toFixed(0)} m`;
   let areaTxt = '';
   if(measurePoints.length >= 3) {
-    const ha = polygonArea(measurePoints) / 10000;
-    areaTxt = ` &nbsp;|&nbsp; Alan: <b>${ha.toFixed(2)} ha</b>`;
+    const a = polygonArea(measurePoints);
+    areaTxt = a===null ? ' &nbsp;|&nbsp; Geçerli alan hesaplanamadı' : ` &nbsp;|&nbsp; Yaklaşık alan: <b>${(a/10000).toFixed(2)} ha</b>`;
   }
   const undoBtn = measurePoints.length
     ? `<span class="mi-close" onclick="undoMeasurePoint()" title="Son noktayı geri al">↩</span>` : '';
@@ -5887,32 +5867,8 @@ const KC_URUNLER = {
 // pH + doku verisini FAO-56 ETc hesabıyla birleştiren agronomik eşik-değer motorudur.
 
 // GeoJSON geometrisinin (Polygon/MultiPolygon) enlem-boylam sınır kutusunu çıkarır
-function geometryBounds(geometry) {
-  let minLat=90, maxLat=-90, minLon=180, maxLon=-180;
-  (function walk(coords) {
-    if(typeof coords[0] === 'number') {
-      const [lon, lat] = coords;
-      if(lat<minLat) minLat=lat; if(lat>maxLat) maxLat=lat;
-      if(lon<minLon) minLon=lon; if(lon>maxLon) maxLon=lon;
-    } else coords.forEach(walk);
-  })(geometry.coordinates);
-  return {minLat, maxLat, minLon, maxLon};
-}
-
-// ISRIC SoilGrids'in ~250m doğal çözünürlüğünden belirgin büyük parsellerde
-// tek merkez noktası yerine birkaç nokta örnekleyip ortalama alır — büyük
-// parsellerin farklı köşelerindeki gerçek toprak varyasyonunu daha iyi yansıtır.
-function samplePointsFromBounds(bounds, lat, lon) {
-  if(!bounds) return [[lat, lon]];
-  const latSpan = bounds.maxLat - bounds.minLat;
-  const lonSpan = bounds.maxLon - bounds.minLon;
-  if(latSpan < 0.003 && lonSpan < 0.003) return [[lat, lon]]; // ~300m'den küçük parsel: tek nokta yeterli
-  return [
-    [lat, lon],
-    [bounds.minLat + latSpan*0.2, bounds.minLon + lonSpan*0.2],
-    [bounds.minLat + latSpan*0.8, bounds.minLon + lonSpan*0.8],
-  ];
-}
+function geometryBounds(geometry) { return {...TarimsalScience.bounds(geometry),geometry}; }
+function samplePointsFromBounds(bounds,lat,lon) { return TarimsalScience.sample(bounds?.geometry,lat,lon); }
 
 let __cropAdvisorBounds = null; // seçili parselin sınır kutusu (handleCropAdvice tarafından okunur)
 
@@ -5949,17 +5905,17 @@ async function fetchSoilAt(points) {
       return j?.features?.[0]?.properties?.pixel_value ?? null;
     } catch { return null; }
   }
-  async function avg(map, layer, divisor) {
+  async function avg(map, layer, property) {
     const vals = (await Promise.all(points.map(([lat,lon]) => qAt(lat,lon,map,layer))))
-      .filter(v => v != null);
-    if(!vals.length) return null;
-    return (vals.reduce((a,b) => a+b, 0) / vals.length) / divisor;
+      .map(v=>TarimsalScience.soilValue(v,property));
+    if(!vals.length || vals.some(v=>v===null)) return null;
+    return vals.reduce((a,b)=>a+b,0)/vals.length;
   }
   const [ph, clay, sand, silt, soc, nitrogen, cec] = await Promise.all([
-    avg('phh2o','phh2o_0-5cm_mean',10),      avg('clay','clay_0-5cm_mean',10),
-    avg('sand','sand_0-5cm_mean',10),        avg('silt','silt_0-5cm_mean',10),
-    avg('soc','soc_0-5cm_mean',10),          avg('nitrogen','nitrogen_0-5cm_mean',100),
-    avg('cec','cec_0-5cm_mean',10)
+    avg('phh2o','phh2o_0-5cm_mean','ph'),      avg('clay','clay_0-5cm_mean','clay'),
+    avg('sand','sand_0-5cm_mean','sand'),        avg('silt','silt_0-5cm_mean','silt'),
+    avg('soc','soc_0-5cm_mean','soc'),          avg('nitrogen','nitrogen_0-5cm_mean','nitrogen'),
+    avg('cec','cec_0-5cm_mean','cec')
   ]);
   return {ph, clay, sand, silt, soc, nitrogen, cec};
 }
@@ -5998,7 +5954,7 @@ function soilFertilityRating(soc, nitrogen, cec) {
     else if(cec>=10) { score+=1; items.push(`KDK ${cec.toFixed(0)} cmol/kg — orta`); }
     else              { items.push(`KDK ${cec.toFixed(0)} cmol/kg — düşük (besin tutma zayıf)`); }
   }
-  if(!count) return null;
+  if(count!==3) return null;
   const pct = score/(count*2);
   const label = pct>=0.75 ? 'Yüksek' : pct>=0.4 ? 'Orta' : 'Düşük';
   const color = pct>=0.75 ? '#27ae60' : pct>=0.4 ? '#f9ca24' : '#e74c3c';
@@ -6152,7 +6108,7 @@ function copyCropAdvice() {
 
 // Basitleştirilmiş USDA doku üçgeni yaklaşımı (kil/kum/silt yüzdelerinden)
 function soilTextureClass(clay, sand, silt) {
-  if(clay==null || sand==null || silt==null) return null;
+  if(![clay,sand,silt].every(v=>Number.isFinite(v)&&v>=0&&v<=100)||Math.abs(clay+sand+silt-100)>5) return null;
   if(clay>=40) return 'Killi';
   if(sand>=70 && clay<15) return 'Kumlu';
   if(silt>=80) return 'Siltli';
@@ -6163,8 +6119,9 @@ function soilTextureClass(clay, sand, silt) {
 
 function evaluateCropSuitability(cropKey, soil) {
   const u = KC_URUNLER[cropKey];
-  if(!u || soil.ph==null) return null;
+  if(!u || !Number.isFinite(soil?.ph)) return null;
   const texture = soilTextureClass(soil.clay, soil.sand, soil.silt);
+  if(!texture) return null;
 
   let phVerdict, phNote;
   if(soil.ph >= u.phMin && soil.ph <= u.phMax) {
@@ -6187,9 +6144,9 @@ function evaluateCropSuitability(cropKey, soil) {
   const scores = {ok:2, marjinal:1, kotu:0};
   const total = scores[phVerdict] + scores[texVerdict];
   let verdict, color, badgeCls;
-  if(total>=4)      { verdict='✅ Uygun';         color='#27ae60'; badgeCls='badge-success'; }
-  else if(total>=2) { verdict='⚠️ Kısmen Uygun';  color='#f9ca24'; badgeCls='badge-warning'; }
-  else               { verdict='❌ Önerilmez';     color='#e74c3c'; badgeCls='badge-danger'; }
+  if(total>=4)      { verdict='✅ Toprak eşikleri uygun';         color='#27ae60'; badgeCls='badge-success'; }
+  else if(total>=2) { verdict='⚠️ Toprak eşikleri kısmen uygun';  color='#f9ca24'; badgeCls='badge-warning'; }
+  else               { verdict='❌ Toprak eşikleri zayıf';     color='#e74c3c'; badgeCls='badge-danger'; }
 
   return {verdict, color, badgeCls, phNote, texNote, texture, notes:u.not, score:total};
 }
@@ -6233,16 +6190,17 @@ async function handleCropAdvice(lat, lon, cropKey) {
   if(wx?.daily?.et0_fao_evapotranspiration) {
     const et0 = wx.daily.et0_fao_evapotranspiration, yag = wx.daily.precipitation_sum;
     minTemps = parcelWx?.daily?.temperature_2m_min || null;
-    let etc7=0, yag7=0;
-    for(let i=0; i<7; i++){ etc7 += u.kc*(et0[i]??0); yag7 += (yag[i]??0); }
-    const net = Math.max(0, etc7-yag7);
+    const calc=TarimsalScience.waterEstimate(et0,yag,u.kc);
+    if(calc) {
+    const {etc:etc7,precipitation:yag7,deficit:net}=calc;
     const kaynakNot = parcelWx?.daily?.et0_fao_evapotranspiration ? 'parsel konumuna özel tahmin' : 'Ankara referans istasyonu';
     etcHtml = `
       <div style="display:flex;justify-content:space-between;"><span style="color:var(--dim)">7 günlük su tüketimi (ETc)</span><b style="color:#e17055">${etc7.toFixed(1)} mm</b></div>
       <div style="display:flex;justify-content:space-between;"><span style="color:var(--dim)">7 günlük beklenen yağış</span><b style="color:#3498db">${yag7.toFixed(1)} mm</b></div>
       <div style="display:flex;justify-content:space-between;border-top:1px solid rgba(255,255,255,.08);margin-top:3px;padding-top:3px;">
-        <span style="color:var(--dim)">Net sulama ihtiyacı</span><b style="color:#f39c12">${net.toFixed(1)} mm ≈ ${(net*10).toFixed(0)} m³/ha</b></div>
-      <div style="font-size:9px;color:var(--dim);margin-top:2px;">(${kaynakNot})</div>`;
+        <span style="color:var(--dim)">ETc − toplam yağış (yaklaşık açık)</span><b style="color:#f39c12">${net.toFixed(1)} mm ≈ ${(net*10).toFixed(0)} m³/ha</b></div>
+      <div style="font-size:9px;color:var(--dim);margin-top:2px;">(${kaynakNot}; sabit Kc, etkili yağış ve toprak su dengesi hesaplanmadı)</div>`;
+    } else etcHtml='7 günlük ET0/yağış verisi eksik — hesaplanamadı.';
   }
 
   const fert = soilFertilityRating(soil.soc, soil.nitrogen, soil.cec);
@@ -6263,7 +6221,7 @@ async function handleCropAdvice(lat, lon, cropKey) {
 
   const fertHtml = fert ? `
     <div style="margin-top:8px;padding-top:6px;border-top:1px solid rgba(255,255,255,.08);">
-      <div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;">🌿 Toprak Verimliliği — <span style="color:${fert.color};">${fert.label}</span></div>
+      <div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;">🌿 Deneysel toprak eşik göstergesi — <span style="color:${fert.color};">${fert.label}</span></div>
       <div style="font-size:10px;color:var(--dim);margin-top:3px;line-height:1.6;">${fert.items.join(' · ')}</div>
     </div>` : '';
 
@@ -6301,7 +6259,7 @@ async function handleCropAdvice(lat, lon, cropKey) {
 
       <div style="color:var(--text);margin-bottom:3px;">🧪 ${suit.phNote}</div>
       <div style="color:var(--text);margin-bottom:2px;">🏔️ ${suit.texNote}</div>
-      ${samplePoints.length>1 ? `<div style="font-size:9px;color:var(--dim);margin-bottom:2px;">(parsel içinde ${samplePoints.length} noktanın ortalaması)</div>` : ''}
+      <div style="font-size:9px;color:var(--dim);margin-bottom:2px;">SoilGrids 250 m, 0–5 cm model tahmini; ${samplePoints.length} örnek nokta. Alan ağırlıklı parsel istatistiği veya laboratuvar ölçümü değildir.</div>
       ${compHtml}
       ${frostHtml}
       ${diseaseHtml}
@@ -6326,10 +6284,9 @@ function renderETc() {
   const u = KC_URUNLER[key];
   const et0 = weatherData.daily.et0_fao_evapotranspiration;
   const yag = weatherData.daily.precipitation_sum;
-  const etcBugun = u.kc * et0[0];
-  let etc7=0, yag7=0;
-  for(let i=0; i<7; i++){ etc7 += u.kc*et0[i]; yag7 += yag[i]; }
-  const net = Math.max(0, etc7 - yag7);
+  const calc=TarimsalScience.waterEstimate(et0,yag,u.kc);
+  if(!calc){box.textContent='7 günlük ET0/yağış verisi eksik — hesaplanamadı.';return;}
+  const {firstETc:etcBugun,etc:etc7,precipitation:yag7,deficit:net}=calc;
   box.innerHTML = `<div style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);
     border-radius:6px;padding:8px 10px;font-size:11px;line-height:1.8;">
     <div style="display:flex;justify-content:space-between;"><span style="color:var(--dim)">Kc katsayısı</span><b>${u.kc.toFixed(2)}</b></div>
@@ -6337,8 +6294,9 @@ function renderETc() {
     <div style="display:flex;justify-content:space-between;"><span style="color:var(--dim)">ETc 7 gün</span><b style="color:#e17055">${etc7.toFixed(1)} mm</b></div>
     <div style="display:flex;justify-content:space-between;"><span style="color:var(--dim)">Yağış 7 gün</span><b style="color:#3498db">${yag7.toFixed(1)} mm</b></div>
     <div style="display:flex;justify-content:space-between;border-top:1px solid rgba(255,255,255,.08);margin-top:3px;padding-top:3px;">
-      <span style="color:var(--dim)">Net sulama ihtiyacı</span>
+      <span style="color:var(--dim)">ETc − toplam yağış (yaklaşık açık)</span>
       <b style="color:#f39c12">${net.toFixed(1)} mm ≈ ${(net*10).toFixed(0)} m³/ha</b></div>
+    <small>Sabit Kc varsayımı; etkili yağış ve kök bölgesi su dengesi hesaplanmadı.</small>
   </div>`;
 }
 
@@ -6534,39 +6492,22 @@ async function fetchDrought() {
       fetchJsonCached(`https://api.open-meteo.com/v1/forecast?${base}&daily=precipitation_sum&past_days=92&forecast_days=1&timezone=Europe/Istanbul`, 3600*1000),
       fetchJsonCached(`https://archive-api.open-meteo.com/v1/archive?${base}&start_date=1991-01-01&end_date=2020-12-31&daily=precipitation_sum&timezone=Europe/Istanbul`, 30*86400000)
     ]);
-    const cp = cur.daily.precipitation_sum.slice(-91, -1);   // son 90 tam gün
-    const curSum = cp.reduce((a,b) => a+(b||0), 0);
-    // Aynı 90 günlük takvim penceresinin 30 yıllık ortalaması
-    const mmdd = new Set();
-    for(let i=1; i<=90; i++) mmdd.add(new Date(Date.now()-i*86400000).toISOString().slice(5,10));
-    const perYear = {};
-    const times = nor.daily.time, vals = nor.daily.precipitation_sum;
-    for(let i=0; i<times.length; i++) {
-      if(mmdd.has(times[i].slice(5,10))) {
-        const yr = times[i].slice(0,4);
-        perYear[yr] = (perYear[yr]||0) + (vals[i]||0);
-      }
-    }
-    const sums = Object.values(perYear);
-    const normal = sums.reduce((a,b)=>a+b, 0) / sums.length;
-    droughtData = {curSum, normal, pct: normal>0 ? Math.round(curSum/normal*100) : 100};
-    renderDrought();
-  } catch(e) { console.warn('Kuraklık verisi alınamadı:', e.message); }
+    const result=TarimsalScience.rainfallRatio(cur.daily,nor.daily);
+    droughtData=result.ok?result:null;
+    renderDrought(result);
+  } catch(e) { droughtData=null;renderDrought(null);console.warn('Yağış verisi alınamadı:',e.message); }
 }
 
-function renderDrought() {
-  const el = document.getElementById('R-kurak');
-  if(!el || !droughtData) return;
-  const p = droughtData.pct;
-  const band = p>=130 ? {t:'Çok Nemli',        c:'#74b9ff'}
-             : p>=90  ? {t:'Normal',            c:'#27ae60'}
-             : p>=75  ? {t:'Hafif Kuru',        c:'#f9ca24'}
-             : p>=50  ? {t:'Orta Kuraklık',     c:'#f0932b'}
-             :          {t:'Şiddetli Kuraklık', c:'#e74c3c'};
-  el.textContent = `%${p} · ${band.t}`;
-  el.style.color = band.c;
-  const sub = document.getElementById('R-kurak-sub');
-  if(sub) sub.textContent = `90 gün: ${droughtData.curSum.toFixed(0)} mm / normal ${droughtData.normal.toFixed(0)} mm`;
+function renderDrought(result=droughtData) {
+  const el=document.getElementById('R-kurak'),sub=document.getElementById('R-kurak-sub');
+  if(!el)return;
+  if(!result?.ok){
+    el.textContent='Veri yetersiz';el.style.color='var(--dim)';
+    if(sub)sub.textContent=result?'Geçerli gün: '+result.validDays+'/90 · Tam referans dönem: '+result.baselineYears+'/30':'Yağış verisine erişilemedi';
+    return;
+  }
+  el.textContent='%'+result.pct+' · normale oran';el.style.color='var(--text)';
+  if(sub)sub.textContent='90 gün: '+result.curSum.toFixed(0)+' mm / '+result.normal.toFixed(0)+' mm · 90/90 gün · '+result.baselineYears+' referans dönem (SPI/SPEI değil)';
 }
 
 // ── HAVA KALİTESİ (Open-Meteo Air Quality) ──────────────────────────────────
@@ -7927,8 +7868,8 @@ function genericFrostBand(minTemp) {
 // don riski (0–2°C) gün sayısını özetler — tek bir haftalık min. değer yerine.
 function frostDaysBand(dailyMinTemps) {
   if(!dailyMinTemps?.length) return {label:'—', color:'var(--dim)'};
-  const vals = dailyMinTemps.filter(v => v != null);
-  if(!vals.length) return {label:'—', color:'var(--dim)'};
+  const vals = TarimsalScience.completeValues(dailyMinTemps);
+  if(!vals) return {label:'—', color:'var(--dim)'};
   const frostDays = vals.filter(v => v <= 0).length;
   const riskDays = vals.filter(v => v > 0 && v <= 2).length;
   if(frostDays > 0) return {label:`❄️ ${frostDays} gün don`, color:'#e74c3c'};
@@ -7943,9 +7884,9 @@ async function fetchParselCompareRow(p) {
   ]);
   const daily = weather?.daily;
   const dailyMinTemps = daily?.temperature_2m_min || null;
-  const minTemp = daily?.temperature_2m_min ? Math.min(...daily.temperature_2m_min.filter(v => v != null)) : null;
-  const maxTemp = daily?.temperature_2m_max ? Math.max(...daily.temperature_2m_max.filter(v => v != null)) : null;
-  const totalRain = daily?.precipitation_sum ? daily.precipitation_sum.reduce((a,b) => a + (b||0), 0) : null;
+  const minTemp = TarimsalScience.temperatureRange(daily?.temperature_2m_min,'min');
+  const maxTemp = TarimsalScience.temperatureRange(daily?.temperature_2m_max,'max');
+  const totalRain = TarimsalScience.completeSum(daily?.precipitation_sum);
   const fertility = soil ? soilFertilityRating(soil.soc, soil.nitrogen, soil.cec) : null;
   const bestCrop = (soil && soil.ph != null) ? rankCrops(soil)[0] : null;
   return {p, soil, fertility, bestCrop, minTemp, maxTemp, totalRain, dailyMinTemps};
@@ -8033,10 +7974,10 @@ async function printParcelReport(ada, parsel, mahalle, nitelik, lat, lon, alanM2
     fetchParcelWeather(lat, lon).catch(() => null)
   ]);
   const daily = weather?.daily;
-  const minTemp = daily?.temperature_2m_min ? Math.min(...daily.temperature_2m_min.filter(v => v != null)) : null;
-  const maxTemp = daily?.temperature_2m_max ? Math.max(...daily.temperature_2m_max.filter(v => v != null)) : null;
-  const totalRain = daily?.precipitation_sum ? daily.precipitation_sum.reduce((a,b) => a + (b||0), 0) : null;
-  const et0 = daily?.et0_fao_evapotranspiration ? daily.et0_fao_evapotranspiration.reduce((a,b) => a + (b||0), 0) : null;
+  const minTemp = TarimsalScience.temperatureRange(daily?.temperature_2m_min,'min');
+  const maxTemp = TarimsalScience.temperatureRange(daily?.temperature_2m_max,'max');
+  const totalRain = TarimsalScience.completeSum(daily?.precipitation_sum);
+  const et0 = TarimsalScience.completeSum(daily?.et0_fao_evapotranspiration);
   const fertility = soil ? soilFertilityRating(soil.soc, soil.nitrogen, soil.cec) : null;
   const texture = soil ? soilTextureClass(soil.clay, soil.sand, soil.silt) : null;
   const crops = (soil && soil.ph != null) ? rankCrops(soil).slice(0, 5) : [];
@@ -8065,7 +8006,7 @@ async function printParcelReport(ada, parsel, mahalle, nitelik, lat, lon, alanM2
       ${soilRow('Organik Karbon', soil?.soc != null ? soil.soc.toFixed(1)+' g/kg' : null)}
       ${soilRow('Azot İçeriği', soil?.nitrogen != null ? soil.nitrogen.toFixed(2)+' g/kg' : null)}
       ${soilRow('Katyon Değişim Kapasitesi', soil?.cec != null ? soil.cec.toFixed(0)+' cmol/kg' : null)}
-      ${soilRow('Genel Verimlilik', fertility ? fertility.label : null)}
+      ${soilRow('Deneysel toprak eşik göstergesi', fertility ? fertility.label : null)}
     </table>
 
     <h2>İklim Özeti (önümüzdeki 7 gün, Open-Meteo)</h2>
@@ -8075,7 +8016,7 @@ async function printParcelReport(ada, parsel, mahalle, nitelik, lat, lon, alanM2
       ${soilRow('Toplam Referans Buharlaşma-Terleme (ET₀)', et0 != null ? et0.toFixed(1)+' mm' : null)}
     </table>
 
-    <h2>Ürün Uygunluk Sıralaması (toprak verisine göre, ilk 5)</h2>
+    <h2>Deneysel ürün toprak eşikleri (ilk 5; iklim/üretim uygunluğu değildir)</h2>
     ${crops.length ? crops.map(c => `
       <div class="pr-crop-row">
         <span>${c.emoji||''} ${escapeHtml(c.ad)}</span>
@@ -8085,7 +8026,7 @@ async function printParcelReport(ada, parsel, mahalle, nitelik, lat, lon, alanM2
 
     <div class="pr-note">
       ⚠️ Bu rapor bilgilendirme amaçlıdır, resmi bir toprak analiz raporunun yerini tutmaz.
-      Toprak verileri ISRIC SoilGrids küresel modelinden (250 m çözünürlük, sabit/statik referans veri seti,
+      Toprak verileri seçilen koordinattaki ISRIC SoilGrids küresel modelinden (250 m çözünürlük, 0–5 cm, alan ağırlıklı parsel ortalaması değildir,
       doğrudan saha ölçümü değildir), iklim verileri Open-Meteo tahmin modelinden alınmıştır.
       Kritik ekim/gübreleme kararları için yerinde toprak tahlili yaptırmanız önerilir.
       Kaynak: ISRIC SoilGrids, Open-Meteo, Ankara Büyükşehir Belediyesi Ankara Tarımsal CBS Platformu.

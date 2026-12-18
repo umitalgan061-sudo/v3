@@ -36,7 +36,7 @@
 #### API Bilgisi
 - **Endpoint**: `https://api.open-meteo.com/v1/forecast`
 - **Auth**: Açık (API key gerekli değil)
-- **Rate Limit**: Unlimited (non-commercial)
+- **Rate Limit**: Ücretsiz API ticari olmayan kullanım içindir; 600/dakika, 5.000/saat ve 10.000/gün sınırları vardır (resmî fiyat/koşul belgeleri, 18.12.2026). Kurumsal kullanım uygunluğu ayrıca doğrulanmalıdır. https://open-meteo.com/en/pricing ve https://open-meteo.com/en/terms
 
 #### Sorgu Örneği
 ```bash
