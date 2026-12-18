@@ -31,5 +31,6 @@ export async function renderBackendStatus(element,config,fetcher){
 }
 if(typeof document!=='undefined'){
   const element=document.getElementById('preview-notice');
-  if(element) renderBackendStatus(element,{environment:'firebase-preview'});
+  const origin=document.body?.dataset.backendOrigin;
+  if(element) renderBackendStatus(element,{environment:'firebase-preview',backendOrigin:origin,approvedOrigins:origin?[origin]:[]});
 }
