@@ -41,12 +41,14 @@ export async function buildPreview(root, output) {
     if (!(await lstat(file)).isFile()) throw new Error('Not a regular asset: ' + asset);
     await copyFile(file, join(dest, asset));
   }
+  await copyFile(join(source,"backend/runtime-config.mjs"),join(dest,"runtime-config.mjs"));
+  await copyFile(join(source,"backend-status.mjs"),join(dest,"backend-status.mjs"));
   const path = join(dest, 'index.html');
   const html = await readFile(path, 'utf8');
   const marker = '<body>';
   if (html.split(marker).length !== 2) throw new Error('Unexpected HTML body');
   const notice = '<aside role="status" id="preview-notice" style="position:fixed;bottom:8px;left:8px;max-width:calc(100% - 16px);z-index:99999;padding:8px 12px;background:#202b36;color:#fff;border:1px solid #94a3b8;border-radius:6px;font:12px system-ui">Geliştirme önizlemesi — resmî üretim ortamı değildir. ASKİ, Sentinel Hub ve FIRMS sunucu servisleri bu statik pakette yapılandırılmamıştır.</aside>';
-  await writeFile(path, html.replace(marker, '<body data-tarimsal-preview="true">' + notice));
+  await writeFile(path, html.replace(marker, '<body data-tarimsal-preview="true">' + notice + '<script type="module" src="./backend-status.mjs"></script>'));
 }
 if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))) {
   await buildPreview(process.cwd(), join(process.cwd(), 'dist'));
