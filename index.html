@@ -7711,7 +7711,20 @@ function getParselCompareList() {
 }
 
 function saveParselCompareList(list) {
-  try { localStorage.setItem(PARSEL_COMPARE_KEY, JSON.stringify(list)); } catch(_) {}
+  try {
+    const raw=localStorage.getItem(PARSEL_COMPARE_KEY);
+    const backupKey=PARSEL_COMPARE_KEY+'_before_identity_v1';
+    if(raw!==null && localStorage.getItem(backupKey)===null) {
+      localStorage.setItem(backupKey,raw);
+      if(localStorage.getItem(backupKey)!==raw) throw new Error('backup_failed');
+    }
+    if(raw!==null && !Array.isArray(JSON.parse(raw))) throw new Error('invalid_legacy_storage');
+    localStorage.setItem(PARSEL_COMPARE_KEY, JSON.stringify(list));
+    return true;
+  } catch(_) {
+    showToast('Parsel kayıtları güvenli biçimde kaydedilemedi; eski veriler korundu.', 'uyari');
+    return false;
+  }
 }
 
 function parcelSourceIdentity(feature) {
@@ -7729,7 +7742,7 @@ function addToParselCompare(ada, parsel, mahalle, lat, lon, alanM2, identity = n
     return;
   }
   list.push({ada, parsel, mahalle, lat, lon, alanM2, identity, identityStatus:identity?'source-linked':'incomplete', ekilenUrun:''});
-  saveParselCompareList(list);
+  if(!saveParselCompareList(list)) return;
   showToast(`Parsel karşılaştırma listesine eklendi (${list.length} parsel).`, 'tamam');
 }
 
