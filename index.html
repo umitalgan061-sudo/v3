@@ -2884,7 +2884,7 @@ body.light .qbtn-label small{color:#5c6474;}
 <script src="https://unpkg.com/leaflet-velocity@1.9.1/dist/leaflet-velocity.min.js"></script>
 <script src="gibs-imerg-hls-carbon.js"></script>
 <script src="maptiler-integration.js"></script>
-<script src="maptiler-integration.js"></script>
+
 <script src="firms-active-fire.js"></script>
 <script>
 // ── POPUP MODAL INITIALIZATION ─────────────────────────────────────────────
@@ -7587,35 +7587,19 @@ if(['ilce', 'hava', 'parsel'].includes(pwaShortcutView)) {
   });
 }
 
-// ── ÇEVRİMDIŞI DESTEK KASITLI OLARAK KAPALI ─────────────────────────────
-// Site bilinçli olarak çevrimdışı çalışmıyor (canlı Sentinel/sınır verisinin
-// bayatlaması istenmiyor) — service worker artık register edilmiyor. Daha
-// önceki bir ziyarette kaydolmuş olabilecek eski service worker + önbellek
-// varsa, bu ziyarette temizlenir ki eski istemcilerde de bayat veri kalmasın.
-if('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    // PWA_SCOPE_GUARD_V1 — Tarımsal CBS yalnızca kendi service-worker scope'u
-    // ve kendi ad önekini taşıyan cache'leri temizlesin. Aynı origin altındaki
-    // başka uygulamaların kayıt/cache'lerine dokunulmaz.
-    const tarimsalAppScope = new URL('./', window.location.href).href;
-    navigator.serviceWorker.getRegistrations().then(regs => {
-      regs
-        .filter(reg => reg.scope.startsWith(tarimsalAppScope))
-        .forEach(reg => reg.unregister());
-    });
-    if(window.caches) {
-      caches.keys().then(names => names
-        .filter(name => name.startsWith('tarimsal-cbs-'))
-        .forEach(name => caches.delete(name)));
-    }
-    // No-delete kuralı gereği eski genel temizlik satırları aşağıda korunuyor;
-    // bu erken dönüş onları çalıştırmayarak yalnızca güvenli scoped temizliği uygular.
-    return;
-    navigator.serviceWorker.getRegistrations().then(regs => {
-      regs.forEach(reg => reg.unregister());
-    });
-    if(window.caches) {
-      caches.keys().then(names => names.forEach(name => caches.delete(name)));
+// Canlı veriler için offline API önbelleği kasıtlı olarak kapalıdır.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', async () => {
+    const scope = new URL('./', window.location.href).href;
+    const script = new URL('sw.js', scope).href;
+    try {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.filter(reg => reg.scope === scope &&
+        [reg.active, reg.waiting, reg.installing].some(worker => worker && worker.scriptURL === script))
+        .map(reg => reg.unregister()));
+      if (window.caches) await caches.delete('tarimsal-cbs-v1');
+    } catch (error) {
+      console.warn('Tarımsal CBS PWA temizliği tamamlanamadı', error);
     }
   });
 }

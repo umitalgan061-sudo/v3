@@ -11,9 +11,7 @@
 #   * any JSON file that does not parse, and
 #   * any full HTML page (one that declares <!doctype> or <html>) that is cut off
 #     (missing </html> and </body>) — i.e. a truncated write.
-# What is reported but does NOT block (a project's own, possibly pre-existing,
-# health): npm install + typecheck/build/test. To make these block merges for a
-# given repo, delete the `continue-on-error: true` line below in that repo.
+# R1 regression tests and static preview build block CI; native tests remain a separate pending gate.
 
 name: Project quality
 
@@ -42,20 +40,11 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Install, typecheck, build and test (informational)
-        continue-on-error: true
-        shell: bash
-        run: |
-          set -uo pipefail
-          if [ -f package.json ]; then
-            if [ -f package-lock.json ]; then npm ci || exit 0; else npm install --no-audit --no-fund || exit 0; fi
-            has(){ node -e "process.exit(((require('./package.json').scripts||{})['$1'])?0:1)"; }
-            if has typecheck; then npm run typecheck || true; fi
-            if has build; then npm run build || true; fi
-            if has test; then CI=1 npm test || true; fi
-          else
-            echo "No package.json; relying on the structural check below."
-          fi
+      - name: R1 functional regression tests (blocking)
+        run: node --test tests/*.test.mjs
+
+      - name: Build static preview (blocking)
+        run: node scripts/build-preview.mjs
 
       - name: Structural integrity check (blocking)
         shell: bash

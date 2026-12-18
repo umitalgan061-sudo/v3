@@ -33,7 +33,7 @@ using System.Web.Script.Serialization;
 public class FirmsProxy : IHttpHandler
 {
     // ── SADECE BU SATIRI DOLDUR ──────────────────────────────────────────
-    private const string MAP_KEY = "c5e5580d640660138db61a2c796928c7";
+    private static string MAP_KEY { get { return Environment.GetEnvironmentVariable("TARIMSAL_FIRMS_MAP_KEY") ?? "PASTE_NOT_CONFIGURED"; } }
     // ──────────────────────────────────────────────────────────────────────
 
     // Türkiye'nin tamamı + komşu ülkelerden biraz taşan pay: minLon,minLat,maxLon,maxLat

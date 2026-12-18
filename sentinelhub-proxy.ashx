@@ -32,8 +32,8 @@ using System.Web.Script.Serialization;
 public class SentinelHubProxy : IHttpHandler
 {
     // ── SADECE BU İKİ SATIRI DOLDUR ──────────────────────────────────────
-    private const string CLIENT_ID     = "sh-979dbc39-38dc-4514-9ce7-59c8d6762add";
-    private const string CLIENT_SECRET = "zWjea1aqiCmMqNHDhsPqKZ8usDck4rcB";
+    private static string CLIENT_ID { get { return Environment.GetEnvironmentVariable("TARIMSAL_SENTINEL_CLIENT_ID") ?? "PASTE_NOT_CONFIGURED"; } }
+    private static string CLIENT_SECRET { get { return Environment.GetEnvironmentVariable("TARIMSAL_SENTINEL_CLIENT_SECRET") ?? "PASTE_NOT_CONFIGURED"; } }
     // ──────────────────────────────────────────────────────────────────────
 
     private const string TOKEN_URL   = "https://identity.dataspace.copernicus.eu/auth/realms/CDSE/protocol/openid-connect/token";
