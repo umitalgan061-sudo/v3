@@ -1,6 +1,7 @@
 import { mkdir, copyFile, readFile, writeFile, lstat } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {runtimeConfig} from '../runtime-config.mjs';
 export const ASSETS = Object.freeze([
   "index.html",
   "pwa-start.html",
@@ -26,7 +27,8 @@ export const ASSETS = Object.freeze([
   "pin2.png",
   "colorblind-check.html"
 ]);
-export async function buildPreview(root, output) {
+export async function buildPreview(root, output, deployment={}) {
+  const cfg=runtimeConfig(deployment);
   const source = resolve(root), dest = resolve(output);
   if (dest !== join(source, 'dist')) throw new Error('Only the dedicated dist directory is allowed');
   // Never delete existing user files. Refuse a dirty/pre-existing deployment directory.
@@ -48,7 +50,8 @@ export async function buildPreview(root, output) {
   const marker = '<body>';
   if (html.split(marker).length !== 2) throw new Error('Unexpected HTML body');
   const notice = '<aside role="status" id="preview-notice" style="position:fixed;bottom:8px;left:8px;max-width:calc(100% - 16px);z-index:99999;padding:8px 12px;background:#202b36;color:#fff;border:1px solid #94a3b8;border-radius:6px;font:12px system-ui">Geliştirme önizlemesi — resmî üretim ortamı değildir. ASKİ, Sentinel Hub ve FIRMS sunucu servisleri bu statik pakette yapılandırılmamıştır.</aside>';
-  await writeFile(path, html.replace(marker, '<body data-tarimsal-preview="true">' + notice + '<script type="module" src="./backend-status.mjs"></script>'));
+  const configAttribute=cfg.backendOrigin ? ' data-backend-origin="'+cfg.backendOrigin.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'"' : '';
+  await writeFile(path, html.replace(marker, '<body data-tarimsal-preview="true"'+configAttribute+'>' + notice + '<script type="module" src="./backend-status.mjs"></script>'));
 }
 if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))) {
   await buildPreview(process.cwd(), join(process.cwd(), 'dist'));
