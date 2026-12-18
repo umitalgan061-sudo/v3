@@ -1,63 +1,13 @@
-const CACHE_NAME = 'tarimsal-cbs-v1';
-const APP_SHELL = [
-  './',
-  './index.html',
-  './manifest.json',
-  './icon-192.png',
-  './icon-512.png',
-  './icon-maskable-192.png',
-  './icon-maskable-512.png',
-  './logo.png'
-];
-
+// Migration worker: live CBS/API results must never be served from an old cache.
+const LEGACY_CACHE = 'tarimsal-cbs-v1';
 self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(APP_SHELL))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil(self.skipWaiting());
 });
-
 self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(
-        keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))
-      ))
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    await caches.delete(LEGACY_CACHE);
+    await self.clients.claim();
+    await self.registration.unregister();
+  })());
 });
-
-self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET') return;
-
-  // Varlık/API istekleri başarısız olduğunda index.html döndürmek yanlış MIME/içerik
-  // üreteceği için yalnızca kendi cache eşleşmesine düşer. Sayfa navigasyonlarında
-  // aşağıdaki mevcut index.html fallback davranışı korunur.
-  if (event.request.mode !== 'navigate') {
-    event.respondWith(
-      fetch(event.request)
-        .then(response => {
-          if (!response || response.status !== 200) return response;
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
-          return response;
-        })
-        .catch(() => caches.match(event.request)
-          .then(cached => cached || Response.error()))
-    );
-    return;
-  }
-
-  event.respondWith(
-    fetch(event.request)
-      .then(response => {
-        if (!response || response.status !== 200) return response;
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
-        return response;
-      })
-      .catch(() => caches.match(event.request)
-        .then(cached => cached || caches.match('./index.html')))
-  );
-});
+// Deliberately no fetch handler: browser performs live network requests.

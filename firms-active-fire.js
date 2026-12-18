@@ -87,6 +87,7 @@ function makeFirmsPointLayer(geojson) {
 }
 
 async function toggleFirmsPoints() {
+  if(document.body.dataset.tarimsalPreview==='true'){showToast('NASA FIRMS için yetkili sunucu yapılandırması gerekiyor.', 'uyari');return;}
   const tog = document.getElementById('tog-firmspts');
   if (!tog) return;
 

@@ -39,11 +39,15 @@ function createClient(o={}){
   const s=states.get(id);if(s.blockedUntil>now())throw new ProviderError(s.status==='rate-limited'?'rate-limited':'circuit-open');
   const release=await acquire(id),start=now();
   try{
-   if(s.blockedUntil>now())throw new ProviderError('circuit-open');
-   let d;for(let i=0;;i++){try{d=validate(id,await attempt(u));break;}catch(e){if(i===0&&['network','timeout','http-502','http-503','http-504'].includes(e.code)){await sleep(300);continue;}throw e;}}
-   s.lastSuccess=now();s.latencyMs=now()-start;s.status=s.latencyMs>5000?'slow':'ok';s.lastError=null;s.failures=0;s.blockedUntil=0;
+   if(s.blockedUntil>now())throw new ProviderError(s.status==='rate-limited'?'rate-limited':'circuit-open');
+   let d;for(let i=0;;i++){try{d=validate(id,await attempt(u));break;}catch(e){if(i===0&&['network','timeout','http-502','http-503','http-504'].includes(e.code)){await sleep(300);if(s.blockedUntil>now())throw new ProviderError(s.status==='rate-limited'?'rate-limited':'circuit-open');continue;}throw e;}}
+   s.lastSuccess=now();s.latencyMs=now()-start;
+   // A concurrent success must not lift an active rate/auth/circuit block.
+   if(s.blockedUntil<=now()){s.status=s.latencyMs>5000?'slow':'ok';s.lastError=null;s.failures=0;s.blockedUntil=0;}
    if(ttl>0){cache.delete(u.href);cache.set(u.href,{at:now(),ttl,d});while(cache.size>64)cache.delete(cache.keys().next().value);}return d;
-  }catch(e){if(e.code==='circuit-open')throw e;s.lastError=e.code||'unknown';s.failures++;s.status=e.code==='http-429'?'rate-limited':['http-401','http-403'].includes(e.code)?'auth-required':'unavailable';if(e.code==='http-429')s.blockedUntil=now()+e.wait;else if(s.status==='auth-required')s.blockedUntil=now()+60000;else if(s.failures>=3)s.blockedUntil=now()+30000;throw e;}finally{release();}
+  }catch(e){if(['circuit-open','rate-limited'].includes(e.code))throw e;
+   if(s.blockedUntil>now()&&s.status==='rate-limited'&&e.code!=='http-429')throw e;
+   s.lastError=e.code||'unknown';s.failures++;s.status=e.code==='http-429'?'rate-limited':['http-401','http-403'].includes(e.code)?'auth-required':'unavailable';if(e.code==='http-429')s.blockedUntil=Math.max(s.blockedUntil,now()+e.wait);else if(s.status==='auth-required')s.blockedUntil=now()+60000;else if(s.failures>=3)s.blockedUntil=now()+30000;throw e;}finally{release();}
  }
  async function get(raw,ttl=0){
   const {u,id}=resolve(raw),key=u.href;if(o.preview&&proxyIds.includes(id))throw new ProviderError('not-configured');

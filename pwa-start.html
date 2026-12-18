@@ -12,18 +12,6 @@ body{display:flex;align-items:center;justify-content:center}
 </head>
 <body>
 <div>Yükleniyor…</div>
-<script>
-(async () => {
-  if ('serviceWorker' in navigator) {
-    try {
-      await navigator.serviceWorker.register('./sw.js', { scope: './' });
-      await navigator.serviceWorker.ready;
-    } catch (error) {
-      console.warn('Service Worker kaydı başarısız:', error);
-    }
-  }
-  window.location.replace('./index.html');
-})();
-</script>
+<script>window.location.replace('./index.html');</script>
 </body>
 </html>
