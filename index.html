@@ -7738,25 +7738,20 @@ function roughDist(lat1, lon1, lat2, lon2) {
 // mahalleyle dener; birden fazla eşleşme kalırsa tıklanan noktaya en yakını
 // seçer). goToParselFromCompare ve showAllParselFromCompare tarafından ortak kullanılır.
 async function findParselGeometry(p) {
-  const esc = s => String(s).replace(/'/g, "''");
-  let feats = await queryParsel(`ada='${esc(p.ada)}' AND parsel='${esc(p.parsel)}' AND UPPER(mahalleadi) LIKE UPPER('%${esc(p.mahalle)}%')`).catch(() => []);
-  if(!feats.length) {
-    feats = await queryParsel(`ada='${esc(p.ada)}' AND parsel='${esc(p.parsel)}'`).catch(() => []);
-  }
-  if(!feats.length && /^\d+$/.test(p.ada) && /^\d+$/.test(p.parsel)) {
-    feats = await queryParsel(`ada=${p.ada} AND parsel=${p.parsel}`).catch(() => []);
-  }
-  if(!feats.length) return null;
-  if(feats.length === 1) return feats[0];
-  // Birden fazla eşleşme kaldıysa (mahalle filtresi de yetmediyse), orijinal
-  // noktaya EN YAKIN olanı seç.
-  return feats.reduce((best, f) => {
-    const b = geometryBounds(f.geometry);
-    if(!b) return best;
-    const cLat = (b.minLat + b.maxLat) / 2, cLon = (b.minLon + b.maxLon) / 2;
-    const d = roughDist(cLat, cLon, p.lat, p.lon);
-    return (!best || d < best.d) ? {f, d} : best;
-  }, null)?.f || null;
+  // Legacy records have no authoritative source identity. Never infer a parcel
+  // from proximity or a single result of a broad query.
+  if (!p || !p.identity || p.identity.layerId == null || p.identity.objectId == null) return null;
+  const id = p.identity;
+  if (!PARSEL_SEARCH_LAYERS.includes(id.layerId) || !/^\d+$/.test(String(id.objectId))) return null;
+  const feats = await queryParselLayer("OBJECTID=" + String(id.objectId), id.layerId);
+  if (feats.length !== 1) return null;
+  const f = feats[0], props = f.properties || {};
+  const norm = v => String(v ?? '').normalize('NFC').trim().toLocaleLowerCase('tr-TR');
+  if (String(props.objectid ?? props.OBJECTID ?? '') !== String(id.objectId)) return null;
+  if (!id.globalId || norm(props.globalid ?? props.GlobalID ?? props.GLOBALID) !== norm(id.globalId)) return null;
+  if (!p.mahalle || norm(props.mahalleadi ?? props.MahalleAdi) !== norm(p.mahalle)) return null;
+  if (norm(props.ada) !== norm(p.ada) || norm(props.parsel) !== norm(p.parsel)) return null;
+  return f.geometry ? f : null;
 }
 
 function ensureParselHighlightPane() {
@@ -7806,9 +7801,7 @@ async function goToParselFromCompare(idx) {
   try {
     const feat = await findParselGeometry(p);
     if(!feat) {
-      const syntheticFeat = {properties:{ada:p.ada, parsel:p.parsel, mahalleadi:p.mahalle, nitelik:'Tarla', tapuyuzolcumu:p.alanM2}};
-      showFeaturePopup(syntheticFeat, {label:'Tarla'}, {lat:p.lat, lng:p.lon});
-      showToast('Parsel geometrisi bulunamadı, yaklaşık konuma gidildi.', 'uyari');
+      showToast('Parsel kimliği doğrulanamadı. Haritada yeniden seçin; yalnızca kayıtlı konuma gidildi.', 'uyari');
       return;
     }
     const layer = drawParselHighlight([feat]);
