@@ -15,7 +15,7 @@ function filters(s,input){
  for(const [key,value] of Object.entries(input)){
   if(value===''||value==null)continue;
   if(key==='objectId'){if(!id(value))throw Error('invalid-oid');out.push(s.objectIdField+'='+id(value));continue;}
-  if(!['ada','parsel','mahalleadi'].includes(key))throw Error('invalid-filter');
+  if(!['ada','parsel','mahalleadi','ilce'].includes(key))throw Error('invalid-filter');
   const f=s.fields.find(x=>safeName(x.name)&&x.name.toLowerCase()===key);
   if(!f)throw Error('missing-field');
   if(f.type==='esriFieldTypeString'){const v=String(value);if(v.length>100||/[\u0000-\u001f]/.test(v))throw Error('invalid-input');out.push(f.name+"='"+v.replace(/'/g,"''")+"'");}
@@ -23,6 +23,21 @@ function filters(s,input){
   else throw Error('invalid-field-type');
  }
  if(!out.length)throw Error('empty-filter');return out.join(' AND ');
+}
+// Don't trust a returned row solely because its object ID appeared in the result list.
+function matchesFilter(s,input,props){
+ const norm=v=>String(v).normalize('NFC').trim().toLocaleLowerCase('tr-TR');
+ for(const [key,value] of Object.entries(input)){
+  if(value===''||value==null)continue;
+  const name=key==='objectId'?s.objectIdField:s.fields.find(f=>f.name.toLowerCase()===key)?.name;
+  const actual=Object.keys(props||{}).find(k=>k.toLowerCase()===name?.toLowerCase());
+  if(!actual||props[actual]==null)return false;
+  if(key==='objectId'){if(id(props[actual])!==id(value))return false;continue;}
+  const field=s.fields.find(f=>f.name===name);
+  if(field.type==='esriFieldTypeString'){if(norm(props[actual])!==norm(value))return false;}
+  else if(!/^\d{1,15}$/.test(String(props[actual]))||Number(props[actual])!==Number(value))return false;
+ }
+ return true;
 }
 async function json(url,fetcher,signal){
  const ctl=new AbortController(), abort=()=>ctl.abort();if(signal?.aborted)throw Error('aborted');
@@ -53,7 +68,7 @@ async function query(service,layerId,input,{fetcher=fetch,signal}={}){
   const batch=requested.slice(i,i+meta.pageSize),d=await call({where,objectIds:batch.join(','),outFields,outSR:'4326',returnGeometry:'true',f:'geojson'});
   if(d.type!=='FeatureCollection'||(d.crs&&!['urn:ogc:def:crs:EPSG::4326','EPSG:4326','urn:ogc:def:crs:OGC:1.3:CRS84','OGC:CRS84'].includes(d.crs?.properties?.name))||!Array.isArray(d.features)||d.features.length!==batch.length)throw Error('partial-or-invalid-page');
   const seen=new Set();
-  for(const f of d.features){const k=Object.keys(f.properties||{}).find(k=>k.toLowerCase()===meta.objectIdField.toLowerCase()),oid=id(f.properties?.[k]);if(!batch.includes(oid)||seen.has(oid))throw Error('unexpected-object-id');seen.add(oid);features.push({...f,parcelSource:{service,layerId,objectIdField:meta.objectIdField,globalIdField:meta.globalIdField,serviceVersion:meta.serviceVersion,sourceRevision:meta.sourceRevision}});}
+  for(const f of d.features){const k=Object.keys(f.properties||{}).find(k=>k.toLowerCase()===meta.objectIdField.toLowerCase()),oid=id(f.properties?.[k]);if(!batch.includes(oid)||seen.has(oid)||!matchesFilter(meta,input,f.properties))throw Error('unexpected-object-id');seen.add(oid);features.push({...f,parcelSource:{service,layerId,objectIdField:meta.objectIdField,globalIdField:meta.globalIdField,serviceVersion:meta.serviceVersion,sourceRevision:meta.sourceRevision}});}
  }
  return features;
 }

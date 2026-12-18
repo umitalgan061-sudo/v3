@@ -32,3 +32,12 @@ test('invalid rings, self intersection, holes outside, crossing and overlapping 
  assert.equal(P.validateGeometry({type:'Polygon',coordinates:[ring,ring.map(([x,y])=>[x+1,y])]}),false);
  assert.equal(P.validateGeometry({type:'MultiPolygon',coordinates:[[ring],[ring]]}),false);
 });
+
+test('ABB scope rejects reversed axes and foreign longitude/latitude',()=>{assert.equal(P.validateAnkaraGeometry(polygon),true);assert.equal(P.validateAnkaraGeometry({type:'Polygon',coordinates:[ring.map(([x,y])=>[y,x])]}),false);assert.equal(P.validateAnkaraGeometry({type:'Polygon',coordinates:[ring.map(([x,y])=>[x-10,y])]}),false);});
+test('current details use case-independent fresh source fields, never stale area',()=>{assert.deepEqual(P.currentDetails({properties:{ADA:5,PARSEL:'003',MAHALLEADI:'A',ILCE:'B',TAPUYUZOLCUMU:'1250'}}),{ada:5,parsel:'003',mahalle:'A',district:'B',nitelik:null,alanM2:1250});for(const v of [null,0,-1,'','abc'])assert.equal(P.currentDetails({properties:{tapuyuzolcumu:v}}).alanM2,null);});
+
+test('six topology fixtures independently verified using GDAL/GEOS 3.13.1',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const fixtures=JSON.parse(await readFile(new URL('./fixtures/parcel-topology-geos.json',import.meta.url),'utf8'));
+ for(const f of fixtures)assert.equal(P.validateAnkaraGeometry(f.geometry),f.valid,f.label);
+});
