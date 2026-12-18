@@ -2887,6 +2887,8 @@ body.light .qbtn-label small{color:#5c6474;}
 
 <script src="provider-client.js"></script>
 <script src="scientific-engine.js"></script>
+<script src="parcel-identity.js"></script>
+<script src="parcel-query.js"></script>
 <script src="firms-active-fire.js"></script>
 <script>
 // ── POPUP MODAL INITIALIZATION ─────────────────────────────────────────────
@@ -3655,7 +3657,7 @@ Object.entries(LAYER_CFGS).forEach(([key, cfg]) => {
     onEachFeature: (feature, layer) => {
       // İlçe poligonlarının ortasına kalıcı isim etiketi
       if(key === 'ilce' && feature.properties?.ad) {
-        layer.bindTooltip(feature.properties.ad, {
+        layer.bindTooltip(escapeHtml(feature.properties.ad), {
           permanent:true, direction:'center', className:'ilce-label'
         });
       }
@@ -3731,12 +3733,31 @@ function syncParselLabelVisibility() {
 map.on('zoomend', syncParselLabelVisibility);
 syncParselLabelVisibility();
 
-let parcelPopupGeneration = 0;
-function showFeaturePopup(feature, cfg, latlng) {
+let parcelPopupGeneration = 0, parcelNavigationGeneration=0;
+async function showFeaturePopup(feature, cfg, latlng) {
   // Feature (parsel, ilçe, mahalle vb.) popup'ını modal popup sistemiyle göster
   if (!feature || !cfg) return;
   const generation = ++parcelPopupGeneration;
+  ++parcelNavigationGeneration;
 
+  let verified=false;
+  if(feature.parcelSource) {
+    const overlay=document.getElementById('popup-overlay');
+    if(overlay){overlay.classList.remove('active');overlay.style.display='none';}
+    const original=parcelSourceIdentity(feature);
+    try {
+      if(original) {
+        const result=await queryParselLayer({objectId:original.objectId},original.layerId);
+        const candidate=result.length===1?result[0]:null;
+        const current=parcelSourceIdentity(candidate);
+        if(current&&TarimsalParcel.recordKey(original)===TarimsalParcel.recordKey(current)&&TarimsalParcel.physicalKey(original)===TarimsalParcel.physicalKey(current)&&TarimsalParcel.validateGeometry(candidate.geometry)){
+          const samples=TarimsalScience.sample(candidate.geometry,latlng.lat,latlng.lng);
+          if(samples.length){feature=candidate;latlng=L.latLng(...samples[0]);verified=true;}
+        }
+      }
+    } catch {}
+    if(generation!==parcelPopupGeneration) return;
+  }
   const props = feature.properties || {};
   const SKIP_ALL = new Set([
     'shape_area','shape__area','shape_length','shape__length',
@@ -3769,7 +3790,7 @@ function showFeaturePopup(feature, cfg, latlng) {
   let parcelBounds = null;
   try { if(feature.geometry) parcelBounds = geometryBounds(feature.geometry); } catch(_) {}
 
-  const autoLayersSection = cfg.label === 'Tarla'
+  const autoLayersSection = verified && cfg.label === 'Tarla'
     ? `<div class="popup-section">
         <div class="popup-label">📊 Önemli Katman Verileri</div>
         <div id="parcel-auto-layers-body" style="margin-top:4px;">
@@ -3780,7 +3801,7 @@ function showFeaturePopup(feature, cfg, latlng) {
 
   // Karşılaştırmaya ekle / Parsel raporu — sadece Tarla (ve genel Parsel) için
   // anlamlı; Mera/Orman'da ürün önerisi/ekim danışmanlığı sunulmuyor.
-  const compareSection = ['Tarla','Parsel'].includes(cfg.label)
+  const compareSection = verified && ['Tarla','Parsel'].includes(cfg.label)
     ? (() => {
         const reportBtn = cfg.label === 'Tarla'
           ? '<button class="popup-button" style="flex:1;" id="parcel-report-action">🖨️ Parsel Raporu</button>'
@@ -3793,8 +3814,9 @@ function showFeaturePopup(feature, cfg, latlng) {
     : '';
 
   const content = `<div class="popup-section"><h3 style="margin:0 0 8px 0;">● ${cfg.label}</h3>${rows || '<span style="color:var(--dim)">Bilgi yok</span>'}</div>`
+    + (feature.parcelSource&&!verified?'<p role="status">Parsel kimliği veya geometrisi doğrulanamadı. Analiz kapalı.</p>':'')
     + compareSection
-    + (cfg.label === 'Tarla' ? renderCropAdvisorSection(latlng.lat, latlng.lng, parcelBounds) : '')
+    + (verified && cfg.label === 'Tarla' ? renderCropAdvisorSection(latlng.lat, latlng.lng, parcelBounds) : '')
     + autoLayersSection;
   const title = `<div style="display:flex;align-items:center;gap:9px;">
       <span class="popup-title-icon">${pinImgMarkup('pin2.png')}</span>
@@ -3806,17 +3828,18 @@ function showFeaturePopup(feature, cfg, latlng) {
   setTimeout(() => {
     if (generation !== parcelPopupGeneration) return;
     if (window.showPopup && typeof window.showPopup === 'function') {
-      window.showPopup(title, content, cfg.label === 'Tarla' ? 620 : 550);
+      window.showPopup(title, content, cfg.label === 'Tarla' ? 620 : 550, () => {
       const args = [String(props.ada ?? '—'), String(props.parsel ?? '—'), String(props.mahalleadi ?? props.MahalleAdi ?? props.mahalleAdi ?? '—')];
       const area = Number(props.tapuyuzolcumu ?? props.tapuyuzolc) || null;
-      document.getElementById('parcel-compare-action')?.addEventListener('click', () => addToParselCompare(...args, latlng.lat, latlng.lng, area, parcelSourceIdentity(feature)));
-      document.getElementById('parcel-report-action')?.addEventListener('click', () => printParcelReport(...args, String(props.nitelik ?? cfg.label), latlng.lat, latlng.lng, area));
+      document.getElementById('parcel-compare-action')?.addEventListener('click', () => saveSelectedParcel(args, latlng, area, parcelSourceIdentity(feature)));
+      document.getElementById('parcel-report-action')?.addEventListener('click', () => printParcelReport(...args, String(props.nitelik ?? cfg.label), latlng.lat, latlng.lng, area, parcelSourceIdentity(feature)));
+      }, () => generation === parcelPopupGeneration);
     }
   }, 0);
 
   // Tarla parseli için: "en önemli" katmanların gerçek nokta verisini arka planda
   // çek ve yükleniyor göstergesini gerçek kartlarla değiştir (popup açık kalırsa)
-  if (cfg.label === 'Tarla') {
+  if (verified && cfg.label === 'Tarla') {
     (async () => {
       const results = await Promise.all(
         PARCEL_AUTO_LAYERS.map(k => fetchLayerPointInfo(k, latlng.lat, latlng.lng).catch(() => null))
@@ -5648,40 +5671,15 @@ applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
 // ── ADA / PARSEL SORGULAMA (ABB Tarla katmanı /2) ───────────────────────────
 let parselHighlight = null;
 
-async function queryParselLayer(where, layerId) {
-  const url = `${ABB_BASE}/${layerId}/query?where=${encodeURIComponent(where)}`
-    + `&outFields=*&outSR=4326&f=geojson&resultRecordCount=50`;
-  const r = await fetch(url);
-  const d = await r.json();
-  if(!r.ok || d.error || !Array.isArray(d.features)) throw new Error(d.error?.message || 'sorgu hatası');
-  if(d.exceededTransferLimit || d.properties?.exceededTransferLimit) throw new Error('Kısmi parsel sonucu');
-  return d.features.map(f => ({...f, parcelSource:{service:ABB_BASE, layerId}}));
-}
-
-// Servisteki tüm parsel katmanlarında arar: 0=TÜM (tüm parseller), 1=MERA, 2=TARLA, 3=ORMAN.
-// (4=Mahalle, 5=İlçe sınır katmanlarıdır, parsel değildir — dahil edilmez.)
-// "TÜM" katmanı diğerlerinin tam bir üst kümesi olmayabildiğinden (kaynak veride nitelik
-// metinleri farklılaşabiliyor), eksiksiz sonuç için hepsi paralel sorgulanıp birleştirilir.
 const PARSEL_SEARCH_LAYERS = [0, 1, 2, 3];
-
-async function queryParsel(where) {
-  const results = await Promise.all(
-    PARSEL_SEARCH_LAYERS.map(id => queryParselLayer(where, id))
-  );
-  const seen = new Set();
-  const merged = [];
-  for(const feats of results) {
-    for(const f of feats) {
-      const identity = parcelSourceIdentity(f);
-      const key = identity ? JSON.stringify([identity.service, identity.layerId, identity.objectId]) : null;
-      if(key && seen.has(key)) continue;
-      if(key) seen.add(key);
-      merged.push(f);
-    }
-  }
-  return merged;
+let parcelSearchGeneration = 0, parcelSearchController = null;
+async function queryParselLayer(input, layerId, signal) {
+  return TarimsalParcelQuery.query(ABB_BASE,layerId,input,{signal});
 }
-
+async function queryParsel(input, signal) {
+  const results = await Promise.all(PARSEL_SEARCH_LAYERS.map(id => queryParselLayer(input,id,signal)));
+  return results.flat();
+}
 // Bulunan parselin gerçek "nitelik" metnine göre popup başlığını/danışman panelini belirler
 // (hangi katmandan geldiğine değil — aynı katmanda farklı arazi tipleri karışık olabiliyor).
 function cfgForParsel(feature) {
@@ -5693,6 +5691,7 @@ function cfgForParsel(feature) {
 }
 
 function clearParselHighlight() {
+  ++parcelSearchGeneration; parcelSearchController?.abort();
   if(parselHighlight) { map.removeLayer(parselHighlight); parselHighlight = null; }
   const out = document.getElementById('ap-result');
   if(out) out.innerHTML = '';
@@ -5706,26 +5705,15 @@ async function searchParsel() {
   const out    = document.getElementById('ap-result');
   if(!ada && !parsel) { showToast('Ada veya parsel numarası girin.', 'uyari'); return; }
   out.textContent = '🔄 Sorgulanıyor…';
-  const esc = s => s.replace(/'/g, "''");
-
-  const mahCond = mah ? `UPPER(mahalleadi) LIKE UPPER('%${esc(mah)}%')` : null;
-  const strConds = [];
-  if(ada)     strConds.push(`ada='${esc(ada)}'`);
-  if(parsel)  strConds.push(`parsel='${esc(parsel)}'`);
-  if(mahCond) strConds.push(mahCond);
-
+  parcelSearchController?.abort();
+  const controller = parcelSearchController = new AbortController();
+  const generation = ++parcelSearchGeneration;
+  ++parcelNavigationGeneration; ++parcelPopupGeneration;
   try {
-    let feats = await queryParsel(strConds.join(' AND '));
-
-    // Alanlar sayısal tipteyse tırnaksız dene
-    if(!feats.length) {
-      const numConds = [];
-      if(/^\d+$/.test(ada))    numConds.push(`ada=${ada}`);
-      if(/^\d+$/.test(parsel)) numConds.push(`parsel=${parsel}`);
-      if(mahCond) numConds.push(mahCond);
-      if(numConds.length) feats = await queryParsel(numConds.join(' AND '));
-    }
-
+    const candidates = await queryParsel({ada,parsel,mahalleadi:mah},controller.signal);
+    if(generation!==parcelSearchGeneration) return;
+    const feats = candidates.filter(f=>TarimsalParcel.validateGeometry(f.geometry));
+    if(candidates.length!==feats.length) throw Error('invalid-candidate-geometry');
     if(!feats.length) {
       out.innerHTML = '❌ Eşleşen parsel bulunamadı. Mahalle adı ekleyerek veya numaraları kontrol ederek tekrar deneyin.';
       return;
@@ -5754,7 +5742,7 @@ async function searchParsel() {
           showFeaturePopup(f, cfgForParsel(f), e.latlng);
         });
         if(f.properties?.ada != null && f.properties?.parsel != null) {
-          l.bindTooltip(`${f.properties.ada}/${f.properties.parsel}`, {
+          l.bindTooltip(escapeHtml(String(f.properties.ada)+"/"+String(f.properties.parsel)), {
             permanent:true, direction:'center', className:'parsel-highlight-label'
           });
         }
@@ -5766,13 +5754,11 @@ async function searchParsel() {
       + `<span style="color:var(--red);cursor:pointer;text-decoration:underline;" onclick="clearParselHighlight()">Temizle</span>`;
     addParselHistory(ada, parsel, mah);
 
-    if(feats.length === 1) {
-      showFeaturePopup(feats[0], cfgForParsel(feats[0]), parselHighlight.getBounds().getCenter());
-    }
+    showToast("Haritada aday parseli açıkça seçin.", "bilgi");
     if(typeof renderLegend === 'function') renderLegend();
     closeDrawers(); // mobilde panel kapansın, harita görünsün
   } catch(e) {
-    console.error('Parsel sorgusu başarısız:', e);
+    if(generation!==parcelSearchGeneration) return;
     out.innerHTML = '⚠️ Sorgu sırasında bir hata oluştu.';
     showToast('Parsel sorgusu yapılamadı.', 'hata');
   }
@@ -6154,7 +6140,9 @@ function evaluateCropSuitability(cropKey, soil) {
   return {verdict, color, badgeCls, phNote, texNote, texture, notes:u.not, score:total};
 }
 
+let cropAdviceGeneration=0;
 async function handleCropAdvice(lat, lon, cropKey) {
+  const generation=++cropAdviceGeneration, popupGeneration=parcelPopupGeneration;
   const box = document.getElementById('tarla-crop-result');
   if(!box) return;
   if(!cropKey) { box.style.maxHeight='0'; box.innerHTML=''; return; }
@@ -6178,6 +6166,7 @@ async function handleCropAdvice(lat, lon, cropKey) {
     fetchParcelWeather(lat, lon).catch(() => null),
     fetchElevation(lat, lon).catch(() => null),
   ]);
+  if(generation!==cropAdviceGeneration||popupGeneration!==parcelPopupGeneration)return;
   const suit = evaluateCropSuitability(cropKey, soil);
 
   if(!suit) {
@@ -6189,7 +6178,7 @@ async function handleCropAdvice(lat, lon, cropKey) {
   // Su ihtiyacı: parsele özel iklim verisi varsa onu kullanır, yoksa siteye zaten yüklü Ankara verisine düşer
   let etcHtml = '<div style="color:var(--dim);font-size:10px;">Hava verisi alınamadı</div>';
   let minTemps = null;
-  const wx = parcelWx?.daily?.et0_fao_evapotranspiration ? parcelWx : weatherData;
+  const wx = parcelWx;
   if(wx?.daily?.et0_fao_evapotranspiration) {
     const et0 = wx.daily.et0_fao_evapotranspiration, yag = wx.daily.precipitation_sum;
     minTemps = parcelWx?.daily?.temperature_2m_min || null;
@@ -6993,9 +6982,10 @@ function initPopupSystem() {
   }
 }
 
-function showPopup(title, content, width = 500) {
+function showPopup(title, content, width = 500, onReady, guard) {
   // Popup modal sistemini göster — garantili create + display
   setTimeout(() => {
+    if(guard&&!guard())return;
     try {
       let overlay = document.getElementById('popup-overlay');
 
@@ -7032,6 +7022,7 @@ function showPopup(title, content, width = 500) {
       if(closeBtn) {
         closeBtn.onclick = closePopup;
       }
+      onReady?.();
     } catch (e) {
       console.debug('showPopup error:', e.message);
     }
@@ -7040,6 +7031,7 @@ function showPopup(title, content, width = 500) {
 window.showPopup = showPopup; // Global scope for dynamic popups
 
 function closePopup() {
+  ++parcelPopupGeneration;
   const overlay = document.getElementById('popup-overlay');
   if(overlay) {
     overlay.classList.remove('active');
@@ -7700,87 +7692,60 @@ function closeAskiPanel() {
 // çekilip aynı tabloda yan yana gösterilir — hiçbir değer uydurulmaz.
 const PARSEL_COMPARE_KEY = 'abb_tarim_parsel_karsilastirma';
 // Son render edilen satır verisi — yazdırma butonu tekrar ağ isteği yapmasın diye önbelleklenir.
-let lastParselCompareResults = [];
+let lastParselCompareResults = [], compareGeneration=0, pendingParcelReselect=null;
 
 function getParselCompareList() {
-  try {
-    const records = JSON.parse(localStorage.getItem(PARSEL_COMPARE_KEY) || '[]');
-    if (!Array.isArray(records)) return [];
-    return records.filter(p => p && typeof p === 'object' && !Array.isArray(p)).map(p => ({...p, identityStatus:p.identity?.schemaVersion===1 && p.identity.service===ABB_BASE && PARSEL_SEARCH_LAYERS.includes(p.identity.layerId) && /^\d+$/.test(String(p.identity.objectId)) && typeof p.identity.globalId==='string' && p.identity.globalId.trim() ? 'source-linked' : 'incomplete'}));
-  } catch { return []; }
+  try { return TarimsalParcel.readRecords(localStorage,PARSEL_COMPARE_KEY,ABB_BASE,PARSEL_SEARCH_LAYERS); }
+  catch { showToast('Parsel kayıtları okunamadı; özgün veri korundu.','uyari'); return []; }
 }
-
 function saveParselCompareList(list) {
-  try {
-    const raw=localStorage.getItem(PARSEL_COMPARE_KEY);
-    const backupKey=PARSEL_COMPARE_KEY+'_before_identity_v1';
-    if(raw!==null && localStorage.getItem(backupKey)===null) {
-      localStorage.setItem(backupKey,raw);
-      if(localStorage.getItem(backupKey)!==raw) throw new Error('backup_failed');
-    }
-    if(raw!==null && !Array.isArray(JSON.parse(raw))) throw new Error('invalid_legacy_storage');
-    localStorage.setItem(PARSEL_COMPARE_KEY, JSON.stringify(list));
-    return true;
-  } catch(_) {
-    showToast('Parsel kayıtları güvenli biçimde kaydedilemedi; eski veriler korundu.', 'uyari');
-    return false;
-  }
+  try { return TarimsalParcel.saveRecords(localStorage,PARSEL_COMPARE_KEY,list); }
+  catch { showToast('Parsel kayıtları güvenli biçimde kaydedilemedi; eski veriler korundu.','uyari'); return false; }
 }
-
 function parcelSourceIdentity(feature) {
-  const p = feature?.properties || {}, source = feature?.parcelSource;
-  const objectId = String(p.objectid ?? p.OBJECTID ?? '');
-  const globalId = String(p.globalid ?? p.GlobalID ?? p.GLOBALID ?? '').trim();
-  if (!source || source.service !== ABB_BASE || !PARSEL_SEARCH_LAYERS.includes(source.layerId) || !/^\d+$/.test(objectId) || !globalId) return null;
-  return {schemaVersion:1, service:source.service, layerId:source.layerId, objectId, globalId, district:String(p.ilce ?? p.IlceAdi ?? p.ilceadi ?? '').trim()};
+  return TarimsalParcel.identity(feature,ABB_BASE,PARSEL_SEARCH_LAYERS);
 }
 function addToParselCompare(ada, parsel, mahalle, lat, lon, alanM2, identity = null) {
-  const list = getParselCompareList();
-  const key = identity && JSON.stringify([identity.service, identity.layerId, identity.objectId, identity.globalId]);
-  if(key && list.some(p => p.identity && JSON.stringify([p.identity.service,p.identity.layerId,p.identity.objectId,p.identity.globalId]) === key)) {
-    showToast('Bu parsel zaten karşılaştırma listesinde.', 'bilgi');
-    return;
+  if(!TarimsalParcel.validIdentity(identity,ABB_BASE,PARSEL_SEARCH_LAYERS)) {
+    showToast('Önce parsel kimliğini doğrulayın.','uyari'); return;
   }
-  list.push({ada, parsel, mahalle, lat, lon, alanM2, identity, identityStatus:identity?'source-linked':'incomplete', ekilenUrun:''});
+  const list = getParselCompareList();
+  if(list.some(p=>p.identity && TarimsalParcel.physicalKey(p.identity)===TarimsalParcel.physicalKey(identity))) {
+    showToast('Bu fiziksel parsel zaten karşılaştırma listesinde.','bilgi'); return;
+  }
+  list.push({ada,parsel,mahalle,lat,lon,alanM2,identity,identityStatus:'source-linked',ekilenUrun:''});
   if(!saveParselCompareList(list)) return;
-  showToast(`Parsel karşılaştırma listesine eklendi (${list.length} parsel).`, 'tamam');
+  showToast('Parsel karşılaştırma listesine eklendi.','tamam');
 }
-
+function beginParcelReselect(idx) {
+  const p=getParselCompareList()[idx]; if(!p)return;
+  pendingParcelReselect={idx,snapshot:JSON.stringify(p)};
+  closeParselCompare();
+  if(Number.isFinite(p.lat)&&Number.isFinite(p.lon)) map.setView([p.lat,p.lon],15);
+  showToast('Doğru parseli haritada seçip Karşılaştırmaya Ekle düğmesine basın.','bilgi');
+}
+function saveSelectedParcel(args,latlng,area,identity) {
+  if(!pendingParcelReselect) return addToParselCompare(...args,latlng.lat,latlng.lng,area,identity);
+  const list=getParselCompareList(), {idx,snapshot}=pendingParcelReselect;
+  if(JSON.stringify(list[idx])!==snapshot) {pendingParcelReselect=null;showToast('Kayıt değişti; yeniden seçimi tekrarlayın.','uyari');return;}
+  if(!window.confirm('Seçilen doğrulanmış parsel: '+identity.district+' / '+identity.neighborhood+' / '+identity.block+'/'+identity.parcel+'. Eski kayıt bu parsel ile ilişkilendirilsin mi?')) {pendingParcelReselect=null;return;}
+  if(list.some((p,i)=>i!==idx&&p.identity&&TarimsalParcel.physicalKey(p.identity)===TarimsalParcel.physicalKey(identity))) {pendingParcelReselect=null;showToast('Parsel zaten kayıtlı.','uyari');return;}
+  list[idx]={...list[idx],ada:args[0],parsel:args[1],mahalle:args[2],lat:latlng.lat,lon:latlng.lng,alanM2:area,identity,identityStatus:'source-linked'};
+  if(saveParselCompareList(list)){pendingParcelReselect=null;showToast('Parsel yeniden doğrulandı.','tamam');}
+}
 function removeFromParselCompare(idx) {
   const list = getParselCompareList();
-  list.splice(idx, 1);
-  saveParselCompareList(list);
-  renderParselCompareTable();
+  list.splice(idx,1);
+  if(saveParselCompareList(list)) renderParselCompareTable();
 }
-
-// İki nokta arası kaba (düzlemsel) mesafe — en yakın parseli seçmek için yeterli hassasiyette
-function roughDist(lat1, lon1, lat2, lon2) {
-  const dLat = lat1 - lat2, dLon = lon1 - lon2;
-  return Math.sqrt(dLat*dLat + dLon*dLon);
-}
-
-// Bir karşılaştırma listesi kaydı için ArcGIS'ten GERÇEK, TEK parsel geometrisini
-// bulur (ada/parsel yalnızca aynı mahalle içinde benzersiz olduğundan önce
-// mahalleyle dener; birden fazla eşleşme kalırsa tıklanan noktaya en yakını
-// seçer). goToParselFromCompare ve showAllParselFromCompare tarafından ortak kullanılır.
 async function findParselGeometry(p) {
-  // Legacy records have no authoritative source identity. Never infer a parcel
-  // from proximity or a single result of a broad query.
-  if (!p || !p.identity || p.identity.layerId == null || p.identity.objectId == null) return null;
-  const id = p.identity;
-  if (id.schemaVersion !== 1 || id.service !== ABB_BASE || !PARSEL_SEARCH_LAYERS.includes(id.layerId) || !/^\d+$/.test(String(id.objectId)) || typeof id.globalId !== 'string' || !id.globalId.trim()) return null;
-  const feats = await queryParselLayer("OBJECTID=" + String(id.objectId), id.layerId);
-  if (feats.length !== 1) return null;
-  const f = feats[0], props = f.properties || {};
-  const norm = v => String(v ?? '').normalize('NFC').trim().toLocaleLowerCase('tr-TR');
-  if (String(props.objectid ?? props.OBJECTID ?? '') !== String(id.objectId)) return null;
-  if (id.district && norm(props.ilce ?? props.IlceAdi ?? props.ilceadi) !== norm(id.district)) return null;
-  if (!id.globalId || norm(props.globalid ?? props.GlobalID ?? props.GLOBALID) !== norm(id.globalId)) return null;
-  if (!p.mahalle || norm(props.mahalleadi ?? props.MahalleAdi) !== norm(p.mahalle)) return null;
-  if (norm(props.ada) !== norm(p.ada) || norm(props.parsel) !== norm(p.parsel)) return null;
-  return ['Polygon','MultiPolygon'].includes(f.geometry?.type) && Array.isArray(f.geometry.coordinates) && f.geometry.coordinates.length ? f : null;
+  const id=p?.identity;
+  if(!TarimsalParcel.validIdentity(id,ABB_BASE,PARSEL_SEARCH_LAYERS)) return null;
+  const feats=await queryParselLayer({objectId:id.objectId},id.layerId);
+  if(feats.length!==1) return null;
+  const f=feats[0], current=parcelSourceIdentity(f);
+  return TarimsalParcel.matches(id,current)&&TarimsalParcel.validateGeometry(f.geometry)?f:null;
 }
-
 function ensureParselHighlightPane() {
   if(map.getPane('parselHighlightPane')) return;
   map.createPane('parselHighlightPane');
@@ -7803,7 +7768,7 @@ function drawParselHighlight(feats) {
         showFeaturePopup(f, cfgForParsel(f), e.latlng);
       });
       if(f.properties?.ada != null && f.properties?.parsel != null) {
-        l.bindTooltip(`${f.properties.ada}/${f.properties.parsel}`, {
+        l.bindTooltip(escapeHtml(String(f.properties.ada)+"/"+String(f.properties.parsel)), {
           permanent:true, direction:'center', className:'parsel-highlight-label'
         });
       }
@@ -7824,9 +7789,11 @@ async function goToParselFromCompare(idx) {
   // Gerçek parsel sınırı ağdan gelene kadar (1-2 sn sürebilir) kullanıcı boşuna
   // beklemesin diye harita ANINDA (ağ isteği olmadan, yerel) o koordinata
   // sıçrar; sınır verisi gelince fitBounds ile tam çerçeveye ince ayar yapılır.
-  map.setView([p.lat, p.lon], 15, {animate:true});
+  if(Number.isFinite(p.lat)&&Number.isFinite(p.lon)) map.setView([p.lat, p.lon], 15, {animate:true});
+  const generation=++parcelNavigationGeneration;
   try {
     const feat = await findParselGeometry(p);
+    if(generation!==parcelNavigationGeneration)return;
     if(!feat) {
       showToast('Parsel kimliği doğrulanamadı. Haritada yeniden seçin; yalnızca kayıtlı konuma gidildi.', 'uyari');
       return;
@@ -7848,7 +7815,10 @@ async function showAllParselFromCompare() {
   if(!list.length) { showToast('Karşılaştırma listesi boş.', 'uyari'); return; }
   closeParselCompare();
   showToast('Parseller haritada gösteriliyor…', 'bilgi');
-  const results = await Promise.all(list.map(p => findParselGeometry(p).catch(() => null)));
+  const generation=++parcelNavigationGeneration;
+  const results=[];
+  for(const p of list){if(generation!==parcelNavigationGeneration)return;results.push(await findParselGeometry(p).catch(()=>null));}
+  if(generation!==parcelNavigationGeneration)return;
   const feats = results.filter(Boolean);
   if(!feats.length) {
     showToast('Hiçbir parselin sınır verisi bulunamadı.', 'hata');
@@ -7862,8 +7832,7 @@ async function showAllParselFromCompare() {
 }
 
 function clearParselCompareList() {
-  saveParselCompareList([]);
-  renderParselCompareTable();
+  if(saveParselCompareList([])) renderParselCompareTable();
 }
 
 // Çiftçinin bu parsele GERÇEKTE ne ektiğini seçmesi — "En Uygun Ürün" (toprak
@@ -7872,7 +7841,7 @@ function setParselCompareCrop(idx, cropKey) {
   const list = getParselCompareList();
   if(!list[idx]) return;
   list[idx].ekilenUrun = cropKey;
-  saveParselCompareList(list);
+  if(!saveParselCompareList(list)) { renderParselCompareTable(); return; }
   if(lastParselCompareResults[idx]) lastParselCompareResults[idx].p.ekilenUrun = cropKey;
 }
 
@@ -7898,9 +7867,14 @@ function frostDaysBand(dailyMinTemps) {
 }
 
 async function fetchParselCompareRow(p) {
+  const feature = await findParselGeometry(p);
+  if(!feature) return {p,error:true,verificationRequired:true};
+  const points=TarimsalScience.sample(feature.geometry,p.lat,p.lon);
+  if(!points.length) return {p,error:true,verificationRequired:true};
+  const [lat,lon]=points[0];
   const [soil, weather] = await Promise.all([
-    fetchSoilAt([[p.lat, p.lon]]).catch(() => null),
-    fetchParcelWeather(p.lat, p.lon).catch(() => null)
+    fetchSoilAt(points).catch(() => null),
+    fetchParcelWeather(lat,lon).catch(() => null)
   ]);
   const daily = weather?.daily;
   const dailyMinTemps = daily?.temperature_2m_min || null;
@@ -7927,6 +7901,9 @@ function cropSelectOptions(selectedKey) {
 // render'da hem tekil satır güncellemesinde kullanılır.
 function buildParselCompareRowHtml(r, i) {
   const p = r.p;
+  if(r.verificationRequired) {
+    return '<td>'+escapeHtml(p.ada)+'/'+escapeHtml(p.parsel)+'</td><td colspan="9">Kimlik doğrulaması gerekli. <button onclick="beginParcelReselect('+i+')">Haritada yeniden seç</button></td><td><button onclick="removeFromParselCompare('+i+')">Çıkar</button></td>';
+  }
   if(r.error) {
     return `<td class="wc-ilce">${escapeHtml(p.ada)}/${escapeHtml(p.parsel)}</td><td colspan="9" style="color:var(--dim);">Veri alınamadı</td><td><span style="cursor:pointer;" onclick="removeFromParselCompare(${i})" title="Listeden çıkar">✕</span></td>`;
   }
@@ -7953,6 +7930,7 @@ function buildParselCompareRowHtml(r, i) {
 }
 
 async function renderParselCompareTable() {
+  const generation=++compareGeneration;
   const el = document.getElementById('parsel-compare-table');
   if(!el) return;
   const list = getParselCompareList();
@@ -7970,29 +7948,41 @@ async function renderParselCompareTable() {
   // Her parsel BAĞIMSIZ yükleniyor — biri yavaş kalsa/hata verse bile diğerleri
   // onu beklemez, verisi gelir gelmez sadece o satır güncellenir. Öncesinde tek
   // bir Promise.all tüm tabloyu en yavaş parsele kadar iskelet hâlinde bekletiyordu.
-  list.forEach((p, i) => {
-    fetchParselCompareRow(p).catch(() => ({p, error:true})).then(r => {
+  let next=0;
+  const worker=async()=>{while(next<list.length&&generation===compareGeneration){const i=next++,p=list[i];
+    await fetchParselCompareRow(p).catch(() => ({p, error:true})).then(r => {
+      if(generation!==compareGeneration) return;
       lastParselCompareResults[i] = r;
       const rowEl = document.getElementById(`pc-row-${i}`);
       if(!rowEl) return; // kullanıcı bu arada pencereyi kapatmış/yenilemiş olabilir
       rowEl.innerHTML = buildParselCompareRowHtml(r, i);
     });
-  });
+  }};
+  await Promise.all(Array.from({length:Math.min(3,list.length)},worker));
 }
 
 // ── PARSEL BAZLI PDF RAPORU ─────────────────────────────────────────────────
 // Yeni bir kütüphane eklemek yerine tarayıcının kendi "Yazdır / PDF olarak
 // kaydet" mekanizması kullanılır (aynı desen: exportMapImage/#print-header) —
 // gerçek zamanlı çekilen toprak+iklim+ürün verisi bir rapor şablonuna basılır.
-async function printParcelReport(ada, parsel, mahalle, nitelik, lat, lon, alanM2) {
+async function printParcelReport(ada, parsel, mahalle, nitelik, lat, lon, alanM2, identity) {
+  const generation=parcelPopupGeneration;
+  let feature;
+  try {feature=await findParselGeometry({identity});}catch{}
+  if(generation!==parcelPopupGeneration)return;
+  if(!feature){showToast("Parsel doğrulanamadı; rapor hazırlanmadı.","uyari");return;}
   const el = document.getElementById('parcel-report');
   if(!el) return;
   showToast('Rapor hazırlanıyor…', 'bilgi');
 
+  const points=TarimsalScience.sample(feature.geometry,lat,lon);
+  if(!points.length)return;
+  [lat,lon]=points[0];
   const [soil, weather] = await Promise.all([
     fetchSoilAt([[lat, lon]]).catch(() => null),
     fetchParcelWeather(lat, lon).catch(() => null)
   ]);
+  if(generation!==parcelPopupGeneration)return;
   const daily = weather?.daily;
   const minTemp = TarimsalScience.temperatureRange(daily?.temperature_2m_min,'min');
   const maxTemp = TarimsalScience.temperatureRange(daily?.temperature_2m_max,'max');
@@ -8077,7 +8067,7 @@ async function printParcelReport(ada, parsel, mahalle, nitelik, lat, lon, alanM2
 function printParselCompareTable() {
   const el = document.getElementById('parsel-compare-report');
   if(!el) return;
-  if(!lastParselCompareResults.length) {
+  if(!lastParselCompareResults.length || lastParselCompareResults.filter(Boolean).length!==lastParselCompareResults.length) {
     showToast('Önce karşılaştırma tablosunun yüklenmesini bekleyin.', 'uyari');
     return;
   }
@@ -8138,6 +8128,7 @@ function openParselCompare() {
 }
 
 function closeParselCompare() {
+  ++compareGeneration;
   const m = document.getElementById('parsel-compare-modal');
   if(m) m.style.display = 'none';
 }

@@ -1,35 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
-import vm from 'node:vm';
-const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
-const service='https://example.invalid/FeatureServer';
-const feature={parcelSource:{service,layerId:1},properties:{objectid:7,globalid:'abc',ilce:'Çankaya',mahalleadi:'A',ada:2,parsel:3},geometry:{type:'Polygon',coordinates:[[[32,39],[32.001,39],[32.001,39.001],[32,39]]]}};
-function setup(results){
- const context=vm.createContext({ABB_BASE:service,PARSEL_SEARCH_LAYERS:[0,1,2,3],queryParselLayer:async()=>results});
- for(const [start,end] of [['function parcelSourceIdentity(','function addToParselCompare('],['async function findParselGeometry(','function ensureParselHighlightPane(']]){
-  const a=html.indexOf(start),b=html.indexOf(end,a);assert.ok(a>=0&&b>a);vm.runInContext(html.slice(a,b),context);
- }
- return context;
-}
-test('source identity retains district and rejects missing global id',()=>{
- const c=setup([]);assert.equal(c.parcelSourceIdentity(feature).district,'Çankaya');
- assert.equal(c.parcelSourceIdentity({...feature,properties:{objectid:7}}),null);
+import P from '../parcel-identity.js';
+const service='https://example.invalid/FeatureServer',layers=[0,1,2,3];
+const g1='c806fb0f-ff55-412e-bba8-3f9d1d9f9ff0';
+const ring=[[32,39],[32.01,39],[32.01,39.01],[32,39.01],[32,39]], polygon={type:'Polygon',coordinates:[ring]};
+const feature={parcelSource:{service,layerId:1,serviceVersion:11},properties:{objectid:7,globalid:g1,ilce:'ÇANKAYA',mahalleadi:'A',ada:2,parsel:'003'},geometry:polygon};
+const identity=f=>P.identity(f,service,layers);
+test('complete Turkish identity preserves string leading zero and separates source',()=>{
+ const i=identity(feature);assert.equal(i.district,'çankaya');assert.equal(i.parcel,'003');assert.ok(P.validIdentity(i,service,layers));
+ const b=identity({...feature,parcelSource:{...feature.parcelSource,layerId:2}});
+ assert.equal(P.physicalKey(i),P.physicalKey(b));assert.notEqual(P.recordKey(i),P.recordKey(b));assert.equal(P.matches(i,b),false);
 });
-test('resolution rejects legacy and ambiguous records',async()=>{
- const c=setup([feature,feature]);assert.equal(await c.findParselGeometry({ada:2,parsel:3}),null);
- assert.equal(await c.findParselGeometry({identity:c.parcelSourceIdentity(feature),ada:2,parsel:3,mahalle:'A'}),null);
+test('missing district, mahalle, GlobalID, foreign service or unsafe object ID fails closed',()=>{
+ for(const key of ['ilce','mahalleadi','globalid','ada','parsel'])assert.equal(identity({...feature,properties:{...feature.properties,[key]:null}}),null);
+ assert.equal(identity({...feature,parcelSource:{service:'different',layerId:1}}),null);
+ assert.equal(identity({...feature,properties:{...feature.properties,objectid:'7 OR 1=1'}}),null);
 });
-test('resolution checks district and source record',async()=>{
- const c=setup([feature]);const p={identity:c.parcelSourceIdentity(feature),ada:2,parsel:3,mahalle:'A'};
- assert.equal(await c.findParselGeometry(p),feature);
- assert.equal(await c.findParselGeometry({...p,identity:{...p.identity,district:'Mamak'}}),null);
- assert.equal(await c.findParselGeometry({...p,identity:{...p.identity,globalId:'other'}}),null);
+test('same source ID with changed physical identity, version or globalID does not match',()=>{
+ const i=identity(feature);assert.equal(P.matches(i,identity(feature)),true);
+ for(const [k,v] of [['ilce','Mamak'],['mahalleadi','B'],['parsel',3],['globalid','ab06fb0f-ff55-412e-bba8-3f9d1d9f9ff0']])assert.equal(P.matches(i,identity({...feature,properties:{...feature.properties,[k]:v}})),false);
+ assert.equal(P.matches(i,{...i,serviceVersion:12}),false);
 });
-
-test('unsupported identity version and empty geometry are rejected',async()=>{
- const c=setup([feature]);const p={identity:c.parcelSourceIdentity(feature),ada:2,parsel:3,mahalle:'A'};
- assert.equal(await c.findParselGeometry({...p,identity:{...p.identity,schemaVersion:99}}),null);
- const empty=setup([{...feature,geometry:{type:'Polygon',coordinates:[]}}]);
- assert.equal(await empty.findParselGeometry(p),null);
+test('valid polygon, hole and disjoint multipolygon',()=>{
+ assert.equal(P.validateGeometry(polygon),true);
+ const hole=[[32.002,39.002],[32.004,39.002],[32.004,39.004],[32.002,39.004],[32.002,39.002]];
+ assert.equal(P.validateGeometry({type:'Polygon',coordinates:[ring,hole]}),true);
+ assert.equal(P.validateGeometry({type:'MultiPolygon',coordinates:[[ring],[ring.map(([x,y])=>[x+1,y])]]}),true);
+});
+test('invalid rings, self intersection, holes outside, crossing and overlapping parts rejected',()=>{
+ for(const r of [[],ring.slice(0,-1),[[32,39],[32.01,39.01],[32,39.01],[32.01,39],[32,39]],[[32,39],[32.01,39],[32.02,39],[32,39]],[[32,39],[Infinity,39],[32,39.01],[32,39]]])assert.equal(P.validateGeometry({type:'Polygon',coordinates:[r]}),false);
+ assert.equal(P.validateGeometry({type:'Polygon',coordinates:[ring,ring.map(([x,y])=>[x+1,y])]}),false);
+ assert.equal(P.validateGeometry({type:'MultiPolygon',coordinates:[[ring],[ring]]}),false);
 });
