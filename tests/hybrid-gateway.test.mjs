@@ -8,3 +8,7 @@ test('unknown routes cannot proxy arbitrary URLs',()=>assert.equal(handleRequest
 test('untrusted origins rejected',()=>assert.equal(handleRequest(req('/api/v1/health',{headers:{Origin:'https://evil.example'}})).status,403));
 test('authorized frontend gets CORS header',()=>assert.equal(handleRequest(req('/api/v1/health',{headers:{Origin:'https://tarimsalcbs.web.app'}})).headers.get('Access-Control-Allow-Origin'),'https://tarimsalcbs.web.app'));
 test('write methods rejected',()=>assert.equal(handleRequest(req('/api/v1/health',{method:'POST'})).status,405));
+
+test('approved read-only preflight',()=>assert.equal(handleRequest(req('/api/v1/health',{method:'OPTIONS',headers:{Origin:'https://tarimsalcbs.web.app','Access-Control-Request-Method':'GET'}})).status,204));
+test('preflight cannot enable protected routes',()=>assert.equal(handleRequest(req('/api/v1/aski/query',{method:'OPTIONS',headers:{Origin:'https://tarimsalcbs.web.app','Access-Control-Request-Method':'GET'}})).status,403));
+test('disabled provider returns configuration error',async()=>{const r=handleRequest(req('/api/v1/firms/hotspots'));assert.equal(r.status,503);assert.equal((await r.json()).error,'configuration_required');});
