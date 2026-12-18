@@ -10,6 +10,7 @@ export const ASSETS = Object.freeze([
   "maptiler-integration.js",
   "firms-active-fire.js",
   "provider-client.js",
+  "scientific-engine.js",
   "abb-logo.png",
   "abblogo.png",
   "abblogo.svg",
