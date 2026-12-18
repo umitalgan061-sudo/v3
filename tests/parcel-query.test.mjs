@@ -8,3 +8,7 @@ test('field type and apostrophe escaping preserve leading zeros for strings',()=
 test('object IDs are paged within metadata limit',async()=>{const f=fake(),r=await Q.query(service,2,{ada:'3'},f);assert.equal(r.length,3);assert.equal(f.calls.length,4);assert.equal(f.calls[2].get('objectIds'),'1,2');assert.equal(r[0].parcelSource.globalIdField,'GlobalID');});
 test('partial and duplicate pages fail closed',async()=>{for(const mod of [v=>({...v,exceededTransferLimit:true}),v=>({...v,features:v.features.slice(0,1)}),v=>({...v,features:v.features.map(()=>({properties:{OBJECTID:1}}))})]){const f=fake((v,p)=>p.has('objectIds')?mod(v):v);await assert.rejects(Q.query(service,2,{ada:'3'},f));}});
 test('aborted request and malformed layer schema fail closed',async()=>{const ac=new AbortController();ac.abort();await assert.rejects(Q.query(service,2,{ada:'3'},{...fake(),signal:ac.signal}));assert.throws(()=>Q.schema({fields:[]}));});
+
+test('observed ArcGIS 11.4 null objectIds means empty results; no page requests',async()=>{const f=fake((v,p)=>p.has('returnIdsOnly')?{objectIdFieldName:'OBJECTID',objectIds:null}:v);assert.deepEqual(await Q.query(service,2,{ada:'3'},f),[]);assert.equal(f.calls.length,2);});
+
+test('data minimization: request only cadastral fields, not arbitrary attributes',async()=>{const f=fake((v,p)=>p.size===1?{...v,fields:[...v.fields,{name:'personal',type:'esriFieldTypeString'}]}:v);await Q.query(service,2,{ada:'3'},f);assert.ok(!f.calls[2].get('outFields').includes('personal'));assert.ok(f.calls[2].get('outFields').includes('GlobalID'));});

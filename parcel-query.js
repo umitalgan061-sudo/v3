@@ -41,11 +41,16 @@ async function query(service,layerId,input,{fetcher=fetch,signal}={}){
  const call=params=>json(base+'/query?'+new URLSearchParams(params),fetcher,signal);
  const where=filters(meta,input);
  const ids=await call({where,returnIdsOnly:'true',f:'json'});
- if(!Array.isArray(ids.objectIds)||ids.objectIds.length>500||ids.objectIdFieldName?.toLowerCase()!==meta.objectIdField.toLowerCase())throw Error('id-list-invalid-or-too-large');
+ if(ids.objectIdFieldName?.toLowerCase()!==meta.objectIdField.toLowerCase())throw Error('id-field-mismatch');
+ // Observed ArcGIS 11.4 returns null rather than [] for no matching rows.
+ if(ids.objectIds===null)return [];
+ if(!Array.isArray(ids.objectIds)||ids.objectIds.length>500)throw Error('id-list-invalid-or-too-large');
  const requested=ids.objectIds.map(id);if(requested.some(v=>!v)||new Set(requested).size!==requested.length)throw Error('invalid-id-list');
  const features=[];
+ const allowed=new Set([meta.objectIdField.toLowerCase(),meta.globalIdField?.toLowerCase(),'ilce','ilceadi','mahalleadi','mahalle','ada','parsel','nitelik','tapuyuzolcumu','tapuyuzolc']);
+ const outFields=meta.fields.filter(f=>safeName(f.name)&&allowed.has(f.name.toLowerCase())).map(f=>f.name).join(',');
  for(let i=0;i<requested.length;i+=meta.pageSize){
-  const batch=requested.slice(i,i+meta.pageSize),d=await call({where,objectIds:batch.join(','),outFields:'*',outSR:'4326',returnGeometry:'true',f:'geojson'});
+  const batch=requested.slice(i,i+meta.pageSize),d=await call({where,objectIds:batch.join(','),outFields,outSR:'4326',returnGeometry:'true',f:'geojson'});
   if(d.type!=='FeatureCollection'||(d.crs&&!['urn:ogc:def:crs:EPSG::4326','EPSG:4326','urn:ogc:def:crs:OGC:1.3:CRS84','OGC:CRS84'].includes(d.crs?.properties?.name))||!Array.isArray(d.features)||d.features.length!==batch.length)throw Error('partial-or-invalid-page');
   const seen=new Set();
   for(const f of d.features){const k=Object.keys(f.properties||{}).find(k=>k.toLowerCase()===meta.objectIdField.toLowerCase()),oid=id(f.properties?.[k]);if(!batch.includes(oid)||seen.has(oid))throw Error('unexpected-object-id');seen.add(oid);features.push({...f,parcelSource:{service,layerId,objectIdField:meta.objectIdField,globalIdField:meta.globalIdField,serviceVersion:meta.serviceVersion,sourceRevision:meta.sourceRevision}});}
