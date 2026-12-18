@@ -1,6 +1,8 @@
-import { mkdir, copyFile, readFile, writeFile, lstat } from 'node:fs/promises';
+import { mkdir, copyFile, readFile, writeFile, lstat, readdir } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
 import {runtimeConfig} from '../runtime-config.mjs';
 export const ASSETS = Object.freeze([
   "index.html",
@@ -13,6 +15,8 @@ export const ASSETS = Object.freeze([
   "provider-client.js",
   "scientific-engine.js",
   "parcel-identity.js",
+  "parcel-analysis.js",
+  "water-balance.js",
   "parcel-query.js",
   "runtime-config.mjs",
   "backend-status.mjs",
@@ -29,6 +33,28 @@ export const ASSETS = Object.freeze([
   "pin2.png",
   "colorblind-check.html"
 ]);
+export const MANIFEST='build-manifest.json';
+const digest=b=>createHash('sha256').update(b).digest('hex');
+function sourceCommit(root){
+  try{
+    const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim();
+    if(resolve(git('rev-parse','--show-toplevel'))!==root||git('status','--porcelain','--untracked-files=no')!==''||git('ls-files','--error-unmatch',...ASSETS).split('\n').length!==ASSETS.length)return null;
+    const sha=git('rev-parse','HEAD');return /^[a-f0-9]{40}$/.test(sha)?sha:null;
+  }catch{return null;}
+}
+export async function verifyPreview(output){
+ const dir=resolve(output),record=JSON.parse(await readFile(join(dir,MANIFEST),'utf8'));
+ if(!(record?.schemaVersion===1&&record.environment==='firebase-preview'&&Array.isArray(record.assets)&&record.assets.length===ASSETS.length&&(record.commit===null||/^[a-f0-9]{40}$/.test(record.commit))))throw Error('Invalid build manifest');
+ const names=(await readdir(dir)).sort();
+ if(JSON.stringify(names)!==JSON.stringify([...ASSETS,MANIFEST].sort()))throw Error('Unexpected preview files');
+ for(const name of ASSETS){
+   const matches=record.assets.filter(a=>a.path===name);
+   if(matches.length!==1||!(await lstat(join(dir,name))).isFile())throw Error('Invalid asset '+name);
+   const bytes=await readFile(join(dir,name));const entry=matches[0];
+   if(entry.bytes!==bytes.length||entry.sha256!==digest(bytes))throw Error('Preview integrity mismatch: '+name);
+ }
+ return record;
+}
 export async function buildPreview(root, output, deployment={}) {
   const cfg=runtimeConfig(deployment);
   const source = resolve(root), dest = resolve(output);
@@ -54,6 +80,9 @@ export async function buildPreview(root, output, deployment={}) {
   const notice = '<aside role="status" id="preview-notice" style="position:fixed;bottom:8px;left:8px;max-width:calc(100% - 16px);z-index:99999;padding:8px 12px;background:#202b36;color:#fff;border:1px solid #94a3b8;border-radius:6px;font:12px system-ui">Geliştirme önizlemesi — resmî üretim ortamı değildir. ASKİ, Sentinel Hub ve FIRMS sunucu servisleri bu statik pakette yapılandırılmamıştır.</aside>';
   const configAttribute=cfg.backendOrigin ? ' data-backend-origin="'+cfg.backendOrigin.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'"' : '';
   await writeFile(path, html.replace(marker, '<body data-tarimsal-preview="true"'+configAttribute+'>' + notice + '<script type="module" src="./backend-status.mjs"></script>'));
+  const assets=await Promise.all(ASSETS.map(async name=>{const bytes=await readFile(join(dest,name));return {path:name,bytes:bytes.length,sha256:digest(bytes)};}));
+  await writeFile(join(dest,MANIFEST),JSON.stringify({schemaVersion:1,environment:'firebase-preview',commit:sourceCommit(source),assets},null,2)+'\n');
+  await verifyPreview(dest);
 }
 if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))) {
   await buildPreview(process.cwd(), join(process.cwd(), 'dist'));

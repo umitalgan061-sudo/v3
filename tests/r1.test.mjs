@@ -4,7 +4,7 @@ import { readFile, mkdtemp, mkdir, writeFile, readdir, rm } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import vm from 'node:vm';
-import { ASSETS, buildPreview } from '../scripts/build-preview.mjs';
+import { ASSETS, MANIFEST, buildPreview, verifyPreview } from '../scripts/build-preview.mjs';
 const read = p => readFile(new URL('../'+p, import.meta.url), 'utf8');
 test('main HTML is complete and MapTiler loads once', async () => {
   const h=await read('index.html');
@@ -31,8 +31,11 @@ test('preview allowlist excludes server, dependency and configuration files',asy
     await mkdir(join(root,'node_modules'));
     await assert.rejects(buildPreview(root,join(root,'wrong')));
     await buildPreview(root,join(root,'dist'));
-    assert.deepEqual((await readdir(join(root,'dist'))).sort(),[...ASSETS].sort());
+    assert.deepEqual((await readdir(join(root,'dist'))).sort(),[...ASSETS,MANIFEST].sort());
     assert.match(await readFile(join(root,'dist','index.html'),'utf8'),/resmî üretim ortamı değildir/);
+    assert.equal((await verifyPreview(join(root,'dist'))).commit,null);
+    await writeFile(join(root,'dist','index.html'),'tampered');
+    await assert.rejects(verifyPreview(join(root,'dist')),/integrity mismatch/);
     await assert.rejects(buildPreview(root,join(root,'dist')));
   }finally{await rm(root,{recursive:true,force:true});}
 });

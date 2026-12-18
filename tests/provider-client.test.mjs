@@ -17,3 +17,19 @@ test('preview blocks unconfigured proxies without network',async()=>{let n=0;con
 test('proxy schema and redacted status',async()=>{const c=make(async()=>res({ok:true,value:0.4}));assert.equal((await c.get('sentinelhub-proxy.ashx?action=point&lat=40')).value,0.4);assert.doesNotMatch(JSON.stringify(c.status()),/lat=40|https:/);await assert.rejects(make(async()=>res({ok:true,barajlar:[]})).get('aski-proxy.ashx'),/invalid-data/);const f=make(async()=>res({type:'FeatureCollection',features:[],count:0}));assert.equal((await f.get('firms-proxy.ashx')).count,0);});
 test('concurrency is bounded',async()=>{let a=0,m=0;const c=make(async()=>{a++;m=Math.max(m,a);await new Promise(r=>setTimeout(r,5));a--;return res();},{concurrency:2});await Promise.all(Array.from({length:7},(_,i)=>c.get(W+'&i='+i)));assert.equal(m,2);});
 test('page and FIRMS use shared client',async()=>{const h=await readFile(new URL('../index.html',import.meta.url),'utf8'),f=await readFile(new URL('../firms-active-fire.js',import.meta.url),'utf8');assert.match(h,/provider-client\.js/);assert.match(h,/return providerClient\.get\(url,ttlMs\)/);assert.doesNotMatch(h,/if\(hit\) return hit\.d/);assert.match(f,/tarimsalProviderClient\.get/);});
+test('per-browser shared Open-Meteo budget counts retries and blocks calls without contacting network',async()=>{
+ let n=0,t=1000;const c=make(async()=>{n++;return res();},{now:()=>t,perMinute:2,perDay:4});
+ await c.get(W);await c.get('https://archive-api.open-meteo.com/v1/archive?x=1');
+ await assert.rejects(c.get('https://api.open-meteo.com/v1/forecast?x=2'),/local-budget-exhausted/);assert.equal(n,2);
+ assert.equal(c.status().find(s=>s.id==='weather').localBudget.minuteUsed,2);
+ t+=60001;await c.get(W);assert.equal(n,3);
+});
+test('stream and declared response size caps reject oversized provider payloads',async()=>{
+ const c=make(async()=>new Response('x'.repeat(60)),{maxBytes:40});
+ await assert.rejects(c.get(W),/response-too-large/);
+ const d=make(async()=>new Response('{"daily":{}}',{headers:{'Content-Length':'900'}}),{maxBytes:20});
+ await assert.rejects(d.get(W),/response-too-large/);
+});
+test('elevation is validated by the same weather provider gate',async()=>{
+ const c=make(async()=>res({elevation:[938]}));assert.equal((await c.get('https://api.open-meteo.com/v1/elevation?latitude=40')).elevation[0],938);
+});
