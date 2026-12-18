@@ -11,6 +11,8 @@ export const ASSETS = Object.freeze([
   "firms-active-fire.js",
   "provider-client.js",
   "scientific-engine.js",
+  "runtime-config.mjs",
+  "backend-status.mjs",
   "abb-logo.png",
   "abblogo.png",
   "abblogo.svg",
@@ -41,8 +43,6 @@ export async function buildPreview(root, output) {
     if (!(await lstat(file)).isFile()) throw new Error('Not a regular asset: ' + asset);
     await copyFile(file, join(dest, asset));
   }
-  await copyFile(join(source,"backend/runtime-config.mjs"),join(dest,"runtime-config.mjs"));
-  await copyFile(join(source,"backend-status.mjs"),join(dest,"backend-status.mjs"));
   const path = join(dest, 'index.html');
   const html = await readFile(path, 'utf8');
   const marker = '<body>';
