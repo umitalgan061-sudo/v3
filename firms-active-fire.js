@@ -33,9 +33,7 @@ let firmsPointsTimer = null;
 const FIRMS_REFRESH_MS = 20 * 60 * 1000; // 20 dakika
 
 async function fetchFirmsPoints() {
-  const r = await fetch('firms-proxy.ashx');
-  if (!r.ok) throw new Error('HTTP ' + r.status);
-  const d = await r.json();
+  const d = await window.tarimsalProviderClient.get('firms-proxy.ashx');
   if (d.ok === false) throw new Error(d.error || 'FIRMS verisi alınamadı');
   return d;
 }
@@ -128,7 +126,7 @@ async function toggleFirmsPoints() {
         firmsPointsLayer.addTo(map);
         const lbl2 = document.getElementById('firmspts-date');
         if (lbl2) lbl2.textContent = `🔥 ${fresh.count} nokta · güncellendi ${new Date(fresh.generatedAt).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})}`;
-      } catch (e) { console.warn('FIRMS nokta verisi tazelenemedi:', e.message); }
+      } catch (e) { const lbl=document.getElementById('firmspts-date'); if(lbl) lbl.textContent='Güncelleme başarısız — haritada son alınan eski gözlemler gösteriliyor.'; console.warn('FIRMS nokta verisi tazelenemedi:', e.message); }
     }, FIRMS_REFRESH_MS);
   } catch (e) {
     console.error('FIRMS nokta verisi alınamadı:', e);

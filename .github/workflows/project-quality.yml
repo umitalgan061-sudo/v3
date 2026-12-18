@@ -57,6 +57,9 @@ jobs:
             echo "No package.json; relying on the structural check below."
           fi
 
+      - name: Provider regression tests (blocking)
+        run: node --test tests/provider-client.test.mjs
+
       - name: Structural integrity check (blocking)
         shell: bash
         run: |
