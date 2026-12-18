@@ -3663,7 +3663,8 @@ Object.entries(LAYER_CFGS).forEach(([key, cfg]) => {
         layer.on('click', e => {
           if(measureActive) return; // ölçüm modunda popup açma; tık ölçüm noktası olarak işlensin
           L.DomEvent.stopPropagation(e);
-          showFeaturePopup(feature, cfg, e.latlng);
+          const layerId = [0,1,2,3].find(id => cfg.url === ABB_BASE + '/' + id);
+          showFeaturePopup(layerId === undefined ? feature : {...feature, parcelSource:{service:ABB_BASE,layerId}}, cfg, e.latlng);
         });
       }
       layer.on('mouseover', function(){ const v = layerOpacityState[key] ?? 1; this.setStyle({weight: cfg.w+1, opacity: 0.9*v}); });
@@ -3730,9 +3731,11 @@ function syncParselLabelVisibility() {
 map.on('zoomend', syncParselLabelVisibility);
 syncParselLabelVisibility();
 
+let parcelPopupGeneration = 0;
 function showFeaturePopup(feature, cfg, latlng) {
   // Feature (parsel, ilçe, mahalle vb.) popup'ını modal popup sistemiyle göster
   if (!feature || !cfg) return;
+  const generation = ++parcelPopupGeneration;
 
   const props = feature.properties || {};
   const SKIP_ALL = new Set([
@@ -3801,6 +3804,7 @@ function showFeaturePopup(feature, cfg, latlng) {
 
   // Yeni modal popup sistemini çağır (setTimeout ile deferred)
   setTimeout(() => {
+    if (generation !== parcelPopupGeneration) return;
     if (window.showPopup && typeof window.showPopup === 'function') {
       window.showPopup(title, content, cfg.label === 'Tarla' ? 620 : 550);
       const args = [String(props.ada ?? '—'), String(props.parsel ?? '—'), String(props.mahalleadi ?? props.MahalleAdi ?? props.mahalleAdi ?? '—')];
@@ -3817,6 +3821,7 @@ function showFeaturePopup(feature, cfg, latlng) {
       const results = await Promise.all(
         PARCEL_AUTO_LAYERS.map(k => fetchLayerPointInfo(k, latlng.lat, latlng.lng).catch(() => null))
       );
+      if (generation !== parcelPopupGeneration) return;
       const body = document.getElementById('parcel-auto-layers-body');
       if (!body) return; // popup bu sırada kapatılmış olabilir
       let cardIdx = 0;
@@ -5661,7 +5666,7 @@ const PARSEL_SEARCH_LAYERS = [0, 1, 2, 3];
 
 async function queryParsel(where) {
   const results = await Promise.all(
-    PARSEL_SEARCH_LAYERS.map(id => queryParselLayer(where, id).catch(() => []))
+    PARSEL_SEARCH_LAYERS.map(id => queryParselLayer(where, id))
   );
   const seen = new Set();
   const merged = [];
@@ -5710,7 +5715,7 @@ async function searchParsel() {
   if(mahCond) strConds.push(mahCond);
 
   try {
-    let feats = await queryParsel(strConds.join(' AND ')).catch(() => []);
+    let feats = await queryParsel(strConds.join(' AND '));
 
     // Alanlar sayısal tipteyse tırnaksız dene
     if(!feats.length) {
@@ -5718,7 +5723,7 @@ async function searchParsel() {
       if(/^\d+$/.test(ada))    numConds.push(`ada=${ada}`);
       if(/^\d+$/.test(parsel)) numConds.push(`parsel=${parsel}`);
       if(mahCond) numConds.push(mahCond);
-      if(numConds.length) feats = await queryParsel(numConds.join(' AND ')).catch(() => []);
+      if(numConds.length) feats = await queryParsel(numConds.join(' AND '));
     }
 
     if(!feats.length) {
@@ -7698,8 +7703,11 @@ const PARSEL_COMPARE_KEY = 'abb_tarim_parsel_karsilastirma';
 let lastParselCompareResults = [];
 
 function getParselCompareList() {
-  try { return JSON.parse(localStorage.getItem(PARSEL_COMPARE_KEY) || '[]'); }
-  catch { return []; }
+  try {
+    const records = JSON.parse(localStorage.getItem(PARSEL_COMPARE_KEY) || '[]');
+    if (!Array.isArray(records)) return [];
+    return records.filter(p => p && typeof p === 'object' && !Array.isArray(p)).map(p => ({...p, identityStatus:p.identity ? 'source-linked' : 'incomplete'}));
+  } catch { return []; }
 }
 
 function saveParselCompareList(list) {
