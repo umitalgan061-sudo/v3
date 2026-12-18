@@ -13,3 +13,6 @@ Doğrulanmış kurum izni ve uygun Spark hesabı olmadan yayın yapmayın. Fireb
 
 ## Sınırlamalar
 Statik pakette ASP.NET çalışmaz; ASKİ, FIRMS ve Sentinel Hub proxy istekleri kullanılabilir değildir. Yetkili backend, CORS, kota ve erişim denetimi ayrı iş. Mevcut ana sayfa bilinçli olarak offline canlı veri önbelleğini kapatıyordu; R1 bu kararı korur, eski worker'ın diğer uygulamaları etkilemesini engeller. Mobil Capacitor halen kurumsal URL'ye işaret eder; cihaz testleri yapılmadı. Veri kaynaklarının erişim/lisans koşulları ve bütün tarımsal hesapların bilimsel doğrulaması bekliyor.
+
+
+R3: merkezi istemci ve statik proxy izolasyonu eklendi. IIS kimlik bilgisi migrasyonu PR #10'da bekler; bu frontend dalında uygulanmadı.

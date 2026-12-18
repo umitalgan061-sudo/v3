@@ -31,7 +31,7 @@ concurrency:
 
 jobs:
   quality:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -40,11 +40,20 @@ jobs:
         with:
           node-version: '22'
 
-      - name: R1 functional regression tests (blocking)
+      - name: Unified frontend and provider regression tests (blocking)
         run: node --test tests/*.test.mjs
 
       - name: Build static preview (blocking)
         run: node scripts/build-preview.mjs
+
+      - name: Install pinned browser test dependencies
+        run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.56.1 leaflet@1.9.4 esri-leaflet@3.0.10 chart.js@3.9.1 leaflet-velocity@1.9.1
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Chromium static preview smoke (blocking, external data isolated)
+        run: node tests/browser-smoke.mjs
 
       - name: Structural integrity check (blocking)
         shell: bash

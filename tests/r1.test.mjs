@@ -23,12 +23,6 @@ test('migration worker deletes only its own legacy cache and never intercepts fe
   assert.deepEqual(deleted,['tarimsal-cbs-v1']); assert.equal(callbacks.fetch,undefined);
 });
 test('PWA start does not register a cache worker', async()=>assert.doesNotMatch(await read('pwa-start.html'),/serviceWorker\.register/));
-test('server credentials use environment rather than literal secrets',async()=>{
-  for(const [path,names] of [['sentinelhub-proxy.ashx',['CLIENT_ID','CLIENT_SECRET']],['firms-proxy.ashx',['MAP_KEY']]]){
-    const s=await read(path);
-    for(const name of names){assert.doesNotMatch(s,new RegExp('const string '+name+'\\s*='));assert.match(s,new RegExp('Environment\\.GetEnvironmentVariable\\("TARIMSAL_[A-Z_]*'+name+'"\\)'));}
-  }
-});
 test('preview allowlist excludes server, dependency and configuration files',async()=>{
   const root=await mkdtemp(join(tmpdir(),'tarimsal-test-'));
   try{
