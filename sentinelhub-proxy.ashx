@@ -13,28 +13,32 @@ using System.Web.Script.Serialization;
 // ═══════════════════════════════════════════════════════════════════════════
 // SENTINEL HUB / COPERNICUS DATA SPACE ECOSYSTEM — GÜVENLİ SUNUCU-TARAFI PROXY
 // ═══════════════════════════════════════════════════════════════════════════
-// Bu dosya sunucuda ÇALIŞTIRILIR, tarayıcıya KAYNAK KODU OLARAK ASLA gönderilmez
-// (IIS/ASP.NET .ashx dosyalarını derleyip sadece ÇIKTISINI yollar). Bu yüzden
-// CLIENT_SECRET'i burada tutmak, index.html'e (istemci tarafı, herkese açık
-// statik dosya) yazmaktan güvenlidir.
+// Bu dosya yalnızca yetkili IIS/ASP.NET sunucusunda çalıştırılır.
+// OAuth kimlik bilgileri kaynak koduna, istemci JavaScript'ine veya depoya
+// yazılmaz. Yalnızca IIS uygulama havuzunun güvenli ortam değişkenlerinden
+// okunur; eksik/boş/örnek değerlerde proxy fail-closed kalır.
 //
-// KURULUM (bir kere yapılır):
-//   1) CDSE panelinde (shapps.dataspace.copernicus.eu/dashboard/#/account/settings)
-//      eski OAuth Client'ı (TARIMSAL_CBS_APP) SİL ve YENİ bir tane oluştur —
-//      eski secret index.html'de bir süre açık kaldığı için güvenilir sayılmamalı.
-//   2) Aşağıdaki CLIENT_ID ve CLIENT_SECRET sabitlerini yeni değerlerle değiştir.
-//   3) Bu dosyayı index.html ile AYNI klasöre (sunucuya) yükle.
-//   4) Tarayıcıda https://cbs.ankara.bel.tr/tarimsalcbs/sentinelhub-proxy.ashx?action=tile&layer=s2rgb&z=10&x=615&y=391
-//      adresini aç — PNG bir görüntü dönmeli. Hata alırsan &debug=1 ekleyip
-//      dönen metni bana ilet.
+// YETKİLİ SUNUCU KURULUMU:
+//   1) Copernicus Data Space panelinden eski OAuth istemcisini iptal edin ve
+//      yeni bir istemci oluşturun. Git geçmişinde eski sırlar kalmış olabilir.
+//   2) IIS uygulama havuzunun çalıştığı sunucu ortamında şu değişkenleri
+//      güvenli biçimde tanımlayın:
+//        TARIMSAL_SENTINEL_CLIENT_ID
+//        TARIMSAL_SENTINEL_CLIENT_SECRET
+//   3) Uygulama havuzunu kontrollü biçimde yeniden başlatın ve değişkenlerin
+//      uygulama sürecine ulaştığını yetkili yöneticiyle doğrulayın.
+//   4) Önce korumalı olmayan sağlık/konfigürasyon kontrollerini, ardından
+//      yetkili test alanında sınırlı bir tile isteğini doğrulayın.
+//
+// Kimlik bilgilerini bu dosyaya eklemeyin. Firebase Hosting .ashx çalıştırmaz;
+// statik önizlemeye bu dosyayı koymak backend'i etkinleştirmez.
 // ═══════════════════════════════════════════════════════════════════════════
 
 public class SentinelHubProxy : IHttpHandler
 {
-    // ── SADECE BU İKİ SATIRI DOLDUR ──────────────────────────────────────
-    private static string CLIENT_ID { get { return Environment.GetEnvironmentVariable("TARIMSAL_SENTINEL_CLIENT_ID") ?? "PASTE_NOT_CONFIGURED"; } }
-    private static string CLIENT_SECRET { get { return Environment.GetEnvironmentVariable("TARIMSAL_SENTINEL_CLIENT_SECRET") ?? "PASTE_NOT_CONFIGURED"; } }
-    // ──────────────────────────────────────────────────────────────────────
+    // Değerler yalnızca sunucu ortamından okunur; kaynak koda gizli bilgi koymayın.
+    private static string CLIENT_ID { get { return (Environment.GetEnvironmentVariable("TARIMSAL_SENTINEL_CLIENT_ID") ?? String.Empty).Trim(); } }
+    private static string CLIENT_SECRET { get { return (Environment.GetEnvironmentVariable("TARIMSAL_SENTINEL_CLIENT_SECRET") ?? String.Empty).Trim(); } }
 
     private const string TOKEN_URL   = "https://identity.dataspace.copernicus.eu/auth/realms/CDSE/protocol/openid-connect/token";
     private const string PROCESS_URL = "https://sh.dataspace.copernicus.eu/api/v1/process";
@@ -64,9 +68,11 @@ public class SentinelHubProxy : IHttpHandler
         var res = ctx.Response;
         bool debug = req.QueryString["debug"] == "1";
 
-        if (CLIENT_ID.StartsWith("PASTE_") || CLIENT_SECRET.StartsWith("PASTE_"))
+        if (String.IsNullOrWhiteSpace(CLIENT_ID) || String.IsNullOrWhiteSpace(CLIENT_SECRET) ||
+            CLIENT_ID.StartsWith("PASTE_", StringComparison.OrdinalIgnoreCase) ||
+            CLIENT_SECRET.StartsWith("PASTE_", StringComparison.OrdinalIgnoreCase))
         {
-            WriteError(res, debug, "Proxy henüz yapılandırılmadı: sentinelhub-proxy.ashx içindeki CLIENT_ID / CLIENT_SECRET satırlarını doldurup tekrar yükleyin.");
+            WriteError(res, debug, "Proxy yapılandırılmamış: IIS uygulama havuzunda TARIMSAL_SENTINEL_CLIENT_ID ve TARIMSAL_SENTINEL_CLIENT_SECRET ortam değişkenlerini tanımlayın. Kimlik bilgilerini kaynak koda eklemeyin.");
             return;
         }
 
