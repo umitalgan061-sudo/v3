@@ -24,7 +24,7 @@ export async function renderBackendStatus(element,config,fetcher){
   if(!element)return;
   // Update only the notice text. Replacing the aside's textContent would
   // destroy its accessible dismiss control and other interactive children.
-  const textTarget=element.querySelector('[data-preview-status-text]')||element;
+  const textTarget=typeof element.querySelector==='function' ? (element.querySelector('[data-preview-status-text]')||element) : element;
   textTarget.textContent='Geliştirme önizlemesi — resmî üretim ortamı değildir. Backend durumu kontrol ediliyor.';
   let result;
   try {result=await readBackendStatus(config,fetcher);}catch{result={state:'configuration_required',providers:[]};}
