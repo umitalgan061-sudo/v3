@@ -175,7 +175,7 @@ let hlsLayer = null;
 let hlsActive = false;
 
 /**
- * HLS → Harmonized Landsat-Sentinel Alternatifi
+ * EOX Sentinel-2 Cloudless — HLS değildir
  * USGS Earth Explorer tarafından sağlanan Landsat 8-9 + Sentinel-2 görüntüleri
  *
  * Alternatif kaynaklar:
@@ -219,7 +219,7 @@ function toggleHLS() {
     hlsActive = true;
     tog.classList.add('on');
     tog.innerHTML = '';
-    showToast('🛰️ HLS/Sentinel-2 uydu görüntüsü yüklendi. (Renk efsanesi: mavi=su, yeşil=bitki, kırmızı=şehir)', 'tamam');
+    showToast('EOX Sentinel-2 Cloudless 2024 arşiv mozaiği yüklendi; bu katman HLS ürünü değildir.', 'bilgi');
   } catch (e) {
     console.error('HLS hatası:', e);
     showToast('HLS uydu görüntüsü yüklenemedi', 'hata');
@@ -229,14 +229,14 @@ function toggleHLS() {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// 4. KARBON STOĞU (GEDI L4B Mock + Gerçek Alan Verileri)
+// 4. KARBON SENARYOSU — SENTETİK DEMO VERİSİ (GEDI ENTEGRASYONU DEĞİL)
 // ═══════════════════════════════════════════════════════════════════════════════
 
 let carbonLayer = null;
 let carbonActive = false;
 
 /**
- * Ankara çevresindeki gerçek orman alanları + karbon tahmini
+ * Arayüz örneği için sabitlenmiş sentetik noktalar; gerçek orman envanteri veya GEDI ölçümü değildir.
  */
 function getCarbonData() {
   return {
@@ -310,14 +310,14 @@ function makeCarbonLayer(geoJSON) {
         opacity: 0.9,
         fillOpacity: 0.75
       }).bindPopup(`
-        <b>🌳 Karbon Stoğu</b><br>
+        <b>🌳 Karbon Senaryosu (Demo)</b><br>
         <b>${feature.properties.name}</b><br>
         AGB: ${agb.toFixed(1)} ton/ha<br>
         Karbon: ${carbon.toFixed(2)} ton C/ha<br>
         Alan: ${feature.properties.area} ha<br>
         <b>Toplam: ${totalC.toFixed(0)} ton C</b><br>
         CO₂e: ${co2e.toFixed(0)} ton<br>
-        <small>GEDI L4B Verisi</small>
+        <small>Sentetik demo veri — GEDI L4B ürünü, saha ölçümü veya resmî karbon envanteri değildir.</small>
       `);
     }
   });
@@ -343,7 +343,7 @@ function toggleCarbon() {
     carbonActive = true;
     tog.classList.add('on');
     tog.innerHTML = '';
-    showToast('🌳 Karbon stoğu haritası yüklendi (8 orman alanı)', 'tamam');
+    showToast('Örnek karbon senaryosu gösteriliyor; bu katman gerçek GEDI/orman verisi değildir.', 'bilgi');
   } catch (e) {
     console.error('Karbon hatası:', e);
     showToast('Karbon katmanı yüklenemedi', 'hata');
