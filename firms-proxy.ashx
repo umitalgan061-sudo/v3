@@ -21,20 +21,22 @@ using System.Web.Script.Serialization;
 //   1) FIRMS CSV ucu tarayıcıya CORS izni vermeyebilir,
 //   2) MAP_KEY'in 5000 istek/10dk limitini sunucu tarafında önbellekle korumak gerekir.
 //
-// KURULUM (bir kere yapılır):
-//   1) https://firms.modaps.eosdis.nasa.gov/api/map_key/ adresinden ÜCRETSİZ
-//      bir MAP_KEY alın (e-posta ile anında gelir).
-//   2) Aşağıdaki MAP_KEY sabitini doldurun.
-//   3) Bu dosyayı index.html ile aynı klasöre yükleyin.
-//   4) https://.../firms-proxy.ashx?debug=1 açıp "features" dizisinin dolu
-//      geldiğini doğrulayın.
+// YETKİLİ SUNUCU KURULUMU:
+//   1) NASA FIRMS hesabından yeni MAP_KEY oluşturun; eski anahtarı iptal edin.
+//   2) IIS uygulama havuzunun çalıştığı sunucu ortamında
+//      TARIMSAL_FIRMS_MAP_KEY değişkenini güvenli biçimde tanımlayın.
+//   3) Uygulama havuzunu kontrollü yeniden başlatın ve değişkenin uygulama
+//      sürecine ulaştığını doğrulayın.
+//   4) Yetkili test alanında sınırlı bir istekle yanıtı ve kota davranışını
+//      doğrulayın. Firebase Hosting .ashx dosyalarını çalıştırmaz.
+//
+// MAP_KEY'i bu dosyaya, istemciye veya Git geçmişine yazmayın.
 // ═══════════════════════════════════════════════════════════════════════════
 
 public class FirmsProxy : IHttpHandler
 {
-    // ── SADECE BU SATIRI DOLDUR ──────────────────────────────────────────
-    private static string MAP_KEY { get { return Environment.GetEnvironmentVariable("TARIMSAL_FIRMS_MAP_KEY") ?? "PASTE_NOT_CONFIGURED"; } }
-    // ──────────────────────────────────────────────────────────────────────
+    // Değer yalnızca yetkili sunucu ortamından okunur; kaynak koda gizli bilgi koymayın.
+    private static string MAP_KEY { get { return (Environment.GetEnvironmentVariable("TARIMSAL_FIRMS_MAP_KEY") ?? String.Empty).Trim(); } }
 
     // Türkiye'nin tamamı + komşu ülkelerden biraz taşan pay: minLon,minLat,maxLon,maxLat
     private const string AREA = "24.0,34.0,46.0,43.0";
@@ -62,10 +64,9 @@ public class FirmsProxy : IHttpHandler
         var res = ctx.Response;
         bool debug = ctx.Request.QueryString["debug"] == "1";
 
-        if (MAP_KEY.StartsWith("PASTE_"))
+        if (String.IsNullOrWhiteSpace(MAP_KEY) || MAP_KEY.StartsWith("PASTE_", StringComparison.OrdinalIgnoreCase))
         {
-            WriteJson(res, ErrJson("Proxy henüz yapılandırılmadı: firms-proxy.ashx içindeki MAP_KEY satırını " +
-                "https://firms.modaps.eosdis.nasa.gov/api/map_key/ adresinden alacağınız ücretsiz anahtarla doldurun."));
+            WriteJson(res, ErrJson("Proxy yapılandırılmamış: IIS uygulama havuzunda TARIMSAL_FIRMS_MAP_KEY ortam değişkenini tanımlayın. MAP_KEY'i kaynak koda eklemeyin."));
             return;
         }
 
