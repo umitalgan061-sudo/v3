@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import W from '../water-balance.js';
+const daily={time:Array.from({length:7},(_,i)=>'2026-12-'+(18+i)),et0_fao_evapotranspiration:Array(7).fill(10),precipitation_sum:Array(7).fill(0)};
+const p={rootDepthM:1,availableWaterMmPerM:100,initialFraction:1,effectiveRainFraction:1,efficiency:.5,allowableDepletionFraction:.5,kc:1};
+test('reference bucket hand calculation: six days to threshold breach, net 60 mm and gross 120 mm',()=>{const r=W.simulate(daily,p);assert.equal(r.ok,true);assert.equal(r.days[4].netIrrigationMm,0);assert.equal(r.days[5].netIrrigationMm,60);assert.equal(r.totals.grossIrrigationMm,120);assert.equal(r.endStorageMm,90);assert.equal(r.totals.unmetPotentialETMm,0);});
+test('overflow and unmet potential ET obey daily mass balance',()=>{const r=W.simulate({...daily,et0_fao_evapotranspiration:[0,150,10,10,10,10,10],precipitation_sum:[200,0,5,0,0,20,100]}, {...p,initialFraction:.5,effectiveRainFraction:.7});assert.equal(r.ok,true);for(const d of r.days)assert.ok(Math.abs(d.startStorageMm+d.effectiveRainMm+d.netIrrigationMm-d.overflowMm-d.actualETMm-d.endStorageMm)<1e-9);assert.ok(r.totals.unmetPotentialETMm>0);assert.ok(r.totals.overflowMm>0);});
+test('missing measurements, invalid efficiency, nonconsecutive dates or missing ET reject',()=>{for(const param of [{...p,efficiency:0},{...p,initialFraction:null},{...p,rootDepthM:NaN}])assert.equal(W.simulate(daily,param).ok,false);const d=structuredClone(daily);d.et0_fao_evapotranspiration[0]=null;assert.equal(W.simulate(d,p).reason,'incomplete-weather');d.et0_fao_evapotranspiration[0]=1;d.time[6]=d.time[5];assert.equal(W.simulate(d,p).ok,false);});
