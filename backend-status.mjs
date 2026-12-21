@@ -22,11 +22,14 @@ export async function readBackendStatus(config, fetcher=globalThis.fetch) {
 }
 export async function renderBackendStatus(element,config,fetcher){
   if(!element)return;
-  element.textContent='Geliştirme önizlemesi — resmî üretim ortamı değildir. Backend durumu kontrol ediliyor.';
+  // Update only the notice text. Replacing the aside's textContent would
+  // destroy its accessible dismiss control and other interactive children.
+  const textTarget=typeof element.querySelector==='function' ? (element.querySelector('[data-preview-status-text]')||element) : element;
+  textTarget.textContent='Geliştirme önizlemesi — resmî üretim ortamı değildir. Backend durumu kontrol ediliyor.';
   let result;
   try {result=await readBackendStatus(config,fetcher);}catch{result={state:'configuration_required',providers:[]};}
   const messages={configuration_required:'ASKİ, Sentinel Hub ve FIRMS sunucu servisleri bu statik pakette yapılandırılmamıştır.',gateway_reachable:'Gateway erişilebilir; sağlayıcı veri erişimi henüz doğrulanmadı.',timeout:'Backend zaman aşımına uğradı.',unavailable:'Backend erişilemiyor.'};
-  element.textContent='Geliştirme önizlemesi — resmî üretim ortamı değildir. '+messages[result.state];
+  textTarget.textContent='Geliştirme önizlemesi — resmî üretim ortamı değildir. '+messages[result.state];
   return result;
 }
 if(typeof document!=='undefined'){

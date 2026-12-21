@@ -55,6 +55,8 @@ try{
   await page.waitForFunction(()=>window.map&&window.tarimsalProviderClient,{},{timeout:15000});
   assert.equal(await page.locator('body').getAttribute('data-tarimsal-preview'),'true');
   assert.equal(await page.locator('#preview-notice').count(),1);
+  await page.locator('#preview-notice-close').click();
+  await page.locator('#preview-notice').waitFor({state:'hidden'});
   await page.evaluate(()=>{window.toggleOverlay('ndvi10',document.getElementById('tog-ndvi10'));window.toggleFirmsPoints();openAskiPanel();});
   assert.match(await page.locator('#aski-content').textContent(),/yapılandırılmamıştır/);
   await page.evaluate(()=>closeAskiPanel());

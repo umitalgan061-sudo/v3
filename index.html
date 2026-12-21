@@ -6,10 +6,19 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>Ankara BBB – Tarımsal CBS Platformu</title>
-<meta name="description" content="Ankara Büyükşehir Belediyesi Tarımsal CBS & Hava Platformu – katman yönetimi, ada/parsel sorgulama, hava durumu, uydu ve toprak analiz katmanları.">
+<title>Ankara Tarımsal CBS — Bağımsız Geliştirme Önizlemesi</title>
+<meta name="description" content="Ankara için bağımsız Tarımsal CBS geliştirme önizlemesi. Harita, açık veri katmanları ve agrometeoroloji göstergeleri; resmî kurum hizmeti veya resmî tarımsal uyarı değildir.">
 <meta name="theme-color" content="#07090f">
-<meta name="manifest" href="manifest.json?v=3">
+<meta name="robots" content="noindex,nofollow">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:title" content="Ankara Tarımsal CBS — Bağımsız Geliştirme Önizlemesi">
+<meta property="og:description" content="Ankara için bağımsız Tarımsal CBS önizlemesi. Veri kaynakları ve kapsamı katman bazında açıklanır; resmî hizmet değildir.">
+<meta property="og:url" content="https://tarimsalcbs.web.app/">
+<meta property="og:image" content="https://tarimsalcbs.web.app/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Ankara Tarımsal CBS — Bağımsız Önizleme">
+<meta name="twitter:description" content="Resmî ABB hizmeti olmayan bağımsız geliştirme önizlemesi.">
 <link rel="manifest" href="manifest.json?v=3">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -20,7 +29,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Fira+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="icon" type="image/png" href="icon-192.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet-velocity@1.9.1/dist/leaflet-velocity.min.css"/>
 <!-- Leaflet/Esri-Leaflet/Chart.js/leaflet-velocity JS ve yerel gibs/maptiler script'leri
@@ -227,6 +235,7 @@ body{display:grid;grid-template-rows:52px 1fr 250px;grid-template-columns:230px 
   backdrop-filter:blur(8px);
 }
 #header img.logo{height:40px;width:auto;object-fit:contain;}
+#header .preview-mark{height:40px;min-width:56px;padding:0 10px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(192,57,43,.65);border-radius:8px;color:var(--text);font:700 13px var(--font-num);letter-spacing:.08em;background:rgba(192,57,43,.12);}
 #header .logo-fallback{
   width:40px;height:40px;background:var(--red);border-radius:50%;
   display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;flex-shrink:0;
@@ -1740,7 +1749,7 @@ body.parsel-label-hidden .leaflet-tooltip.parsel-highlight-label{display:none;}
 #left::-webkit-scrollbar-thumb:hover, #right::-webkit-scrollbar-thumb:hover{background:var(--red);}
 
 /* Leaflet atıf çubuğu kaldırıldı */
-.leaflet-control-attribution{display:none!important;}
+/* Leaflet attribution stays visible and follows active basemaps and overlays. */
 
 /* Lejant Responsive Tasarımı */
 #map-legend{font-size:11px;line-height:1.6;max-height:70vh;overflow-y:auto;transition:all .25s;}
@@ -2027,18 +2036,11 @@ body.light .qbtn-label small{color:#5c6474;}
 
 <!-- HEADER -->
 <div id="header">
-  <a href="https://www.ankara.bel.tr/" target="_blank" rel="noopener" style="display:flex;align-items:center;cursor:pointer;">
-    <img class="logo" id="header-logo" src="abb-logo.png" alt="ABB"
-      onerror="this.style.display='none';document.getElementById('logo-fb').style.display='flex'" style="cursor:pointer;">
-  </a>
-  <a href="https://www.ankara.bel.tr/" target="_blank" rel="noopener" style="display:flex;align-items:center;">
-    <div class="logo-fallback" id="logo-fb" style="display:none;cursor:pointer;">ABB</div>
-  </a>
-  <div class="logo-fallback" id="logo-fb2" style="display:none">ABB</div>
+  <div class="preview-mark" role="img" aria-label="Bağımsız Tarımsal CBS önizlemesi">CBS</div>
   <div class="hdr-divider"></div>
-  <h1>Coğrafi Bilgi Sistemleri Şube Müdürlüğü<br><span>Tarımsal CBS & Hava Platformu</span></h1>
-  <a id="hdr-brand" href="https://cbsbaskent.ankara.bel.tr/" target="_blank" rel="noopener">
-    <span class="hb-txt"><span class="hb-red">CBS</span> BAŞKENT</span>
+  <h1>Ankara Tarımsal CBS<br><span>Bağımsız harita &amp; agrometeoroloji önizlemesi</span></h1>
+  <a id="hdr-brand" href="https://www.ankara.bel.tr/" target="_blank" rel="noopener noreferrer" aria-label="Ankara Büyükşehir Belediyesi resmî web sitesi — ayrı site">
+    <span class="hb-txt">ABB Resmî Sitesi ↗</span>
   </a>
   <button class="theme-pill" id="theme-btn" onclick="toggleTheme()" title="Açık / Koyu tema"
     style="margin-left:8px;" role="switch" aria-checked="true" aria-label="Açık / Koyu tema">
@@ -2165,16 +2167,16 @@ body.light .qbtn-label small{color:#5c6474;}
   <div class="lyr-row" onclick="toggleHLS()">
     <div class="lyr-dot" style="background:#16a085"></div>
     <div style="flex:1">
-      <div>🛰️ HLS Uydu Görüntüsü</div>
-      <div style="font-size:10px;color:var(--dim)">Sentinel-2 Cloudless 2024 mozaiği (10 m)</div>
+      <div>🛰️ EOX Sentinel-2 Cloudless (2024)</div>
+      <div style="font-size:10px;color:var(--dim)">Arşiv mozaiği · 10 m sınıfı; HLS ürünü değildir</div>
     </div>
     <div class="lyr-tog" id="tog-hls"></div>
   </div>
   <div class="lyr-row" onclick="toggleCarbon()">
     <div class="lyr-dot" style="background:#27ae60"></div>
     <div style="flex:1">
-      <div>🌳 Karbon Stoğu</div>
-      <div style="font-size:10px;color:var(--dim)">GEDI L4B + ASTER GDEM – orman karbon</div>
+      <div>🌳 Karbon Senaryosu (Demo)</div>
+      <div style="font-size:10px;color:var(--dim)">Sentetik örnek noktalar · GEDI L4B ürünü değildir</div>
     </div>
     <div class="lyr-tog" id="tog-carbon"></div>
   </div>
@@ -2201,8 +2203,8 @@ body.light .qbtn-label small{color:#5c6474;}
   <div class="lyr-category expanded">
     <div class="lyr-category-header" onclick="this.parentElement.classList.toggle('expanded')">
       <span class="cat-icon">🌍</span>
-      <span class="cat-name">Çevre & Arazi</span>
-      <span class="cat-count">4</span>
+      <span class="cat-name">Çevre &amp; Kuraklık</span>
+      <span class="cat-count">5</span>
       <span class="cat-arrow"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     </div>
     <div class="lyr-category-items">
@@ -2240,10 +2242,20 @@ body.light .qbtn-label small{color:#5c6474;}
         <div class="lyr-row" onclick="toggleOverlay('firms', this.querySelector('.lyr-tog'))">
           <div class="lyr-dot" style="background:#ff3d00"></div>
           <div style="flex:1">
-            <div>🔥 Aktif Yangın (FIRMS)</div>
-            <div style="font-size:10px;color:var(--dim)">NASA VIIRS (3 uydu) – en güncel gün</div>
+            <div>🔥 VIIRS Termal Anomalileri (NASA GIBS)</div>
+            <div style="font-size:10px;color:var(--dim)">GIBS WMS karoları; FIRMS nokta API’sinden ayrıdır</div>
           </div>
           <div class="lyr-tog" id="tog-firms"></div>
+        </div>
+      </div>
+      <div class="lyr-category-item">
+        <div class="lyr-row" onclick="toggleOverlay('edo', this.querySelector('.lyr-tog'))">
+          <div class="lyr-dot" style="background:#a04000"></div>
+          <div style="flex:1">
+            <div>🏜️&#160;Kuraklık İndeksi (EDO)</div>
+            <div style="font-size:10px;color:var(--dim)">Combined Drought Indicator – 10 günlük</div>
+          </div>
+          <div class="lyr-tog" id="tog-edo"></div>
         </div>
       </div>
     </div>
@@ -2316,7 +2328,7 @@ body.light .qbtn-label small{color:#5c6474;}
     <div class="lyr-category-header" onclick="this.parentElement.classList.toggle('expanded')">
       <span class="cat-icon">🧪</span>
       <span class="cat-name">Toprak Özellikleri</span>
-      <span class="cat-count">10</span>
+      <span class="cat-count">9</span>
       <span class="cat-arrow"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     </div>
     <div class="lyr-category-items">
@@ -2364,7 +2376,7 @@ body.light .qbtn-label small{color:#5c6474;}
         <div class="lyr-row" onclick="toggleOverlay('silt', this.querySelector('.lyr-tog'))">
           <div class="lyr-dot" style="background:#a0826d"></div>
           <div style="flex:1">
-            <div>🟤 Silt Oranı (0–5 cm)</div>
+            <div>🟤 Silt (ince toprak fraksiyonu, 0–5 cm)</div>
             <div style="font-size:10px;color:var(--dim)">ISRIC SoilGrids – doku üçlüsü, sabit referans</div>
           </div>
           <div class="lyr-tog" id="tog-silt"></div>
@@ -2384,7 +2396,7 @@ body.light .qbtn-label small{color:#5c6474;}
         <div class="lyr-row" onclick="toggleOverlay('cec', this.querySelector('.lyr-tog'))">
           <div class="lyr-dot" style="background:#00cec9"></div>
           <div style="flex:1">
-            <div>⚡ Katyon Değişim Kap. (CEC)</div>
+            <div>⚡ Katyon Değişim Kapasitesi (CEC)</div>
             <div style="font-size:10px;color:var(--dim)">ISRIC SoilGrids – verimlilik, sabit referans</div>
           </div>
           <div class="lyr-tog" id="tog-cec"></div>
@@ -2410,16 +2422,7 @@ body.light .qbtn-label small{color:#5c6474;}
           <div class="lyr-tog" id="tog-wrb"></div>
         </div>
       </div>
-      <div class="lyr-category-item">
-        <div class="lyr-row" onclick="toggleOverlay('edo', this.querySelector('.lyr-tog'))">
-          <div class="lyr-dot" style="background:#a04000"></div>
-          <div style="flex:1">
-            <div>🏜️&#160;Kuraklık İndeksi (EDO)</div>
-            <div style="font-size:10px;color:var(--dim)">Combined Drought Indicator – 10 günlük</div>
-          </div>
-          <div class="lyr-tog" id="tog-edo"></div>
-        </div>
-      </div>
+
     </div>
   </div>
 
@@ -2588,7 +2591,12 @@ body.light .qbtn-label small{color:#5c6474;}
     <div>🌱 NASA GIBS – NDVI/EVI/LST/LAI/FPAR</div>
     <div>🛰️ NASA SMAP + ASTER GDEM</div>
     <div>🌃 VIIRS TrueColor + Black Marble</div>
-    <div>🌤️ EOX Sentinel-2 Cloudless</div>
+    <div>🌤️ EOX Sentinel-2 Cloudless (2024 arşiv mozaiği)</div>
+    <div>🌧️ RainViewer radar karoları (harici servis)</div>
+    <div>🔥 NASA FIRMS nokta servisi (önizlemede kapalı; yetkili proxy gerekir)</div>
+    <div>🛰️ Copernicus CDSE / Sentinel Hub (önizlemede kapalı)</div>
+    <div>💧 ASKİ baraj verisi (önizlemede kapalı)</div>
+    <div>🗺️ Esri uydu/topoğrafya altlıkları (© Esri atfı katman bazında)</div>
     <div>⛰️ OpenTopoMap</div>
     <div>🏷️ Esri Reference/World Boundaries and Places</div>
     <div>🧪 ISRIC SoilGrids WMS</div>
@@ -2606,9 +2614,8 @@ body.light .qbtn-label small{color:#5c6474;}
 
   <!-- Yazdırma başlığı: yalnızca çıktı alınırken görünür -->
   <div id="print-header">
-    <img src="icon-192.png" alt="ABB logosu"/>
     <div class="ph-text">
-      <b>Ankara Büyükşehir Belediyesi – Tarımsal CBS &amp; Hava Platformu</b><br>
+      <b>Ankara Tarımsal CBS — bağımsız geliştirme önizlemesi</b><br>
       <span id="print-date"></span>
     </div>
   </div>
@@ -2701,33 +2708,33 @@ body.light .qbtn-label small{color:#5c6474;}
   <div id="measure-info" style="display:none;"></div>
 
   <div id="map-loading">
-    <img src="logo.png" alt="">
+    <div class="preview-mark" aria-hidden="true">TARIMSAL CBS</div>
     <div class="spin"></div>
     <div style="font-size:12px;color:var(--dim)">Harita yükleniyor…</div>
   </div>
-  <div id="attribution">© HGM GökSUN 2025 &nbsp;|&nbsp; © ABB CBS &nbsp;|&nbsp; © OpenStreetMap</div>
+
 </div>
 
 <!-- BOTTOM CHART -->
 <div id="bottom">
-  <div class="btabs">
-    <div class="btab active" onclick="showSaatlik(this)" style="border:1px solid rgba(192,57,43,.5);color:var(--red);">🌡️ Saatlik Detay</div>
-    <div class="btab" onclick="showChart('sicaklik',this)">📊 Sıcaklık</div>
-    <div class="btab" onclick="showChart('yagis',this)">🌧️ Yağış</div>
-    <div class="btab" onclick="showChart('nem',this)">💧 ET₀ & Nem</div>
-    <div class="btab" onclick="showChart('ruzgar',this)">💨 Rüzgar</div>
-    <div class="btab" onclick="showChart('cape',this)">⚡ CAPE</div>
-    <div class="btab" onclick="showChart('dolu',this)">🧊 Dolu Riski</div>
-    <div class="btab" onclick="showChart('radyasyon',this)">☀️ Radyasyon</div>
-    <div class="btab" onclick="showChart('gdd',this)">🌱 GDD</div>
-    <div class="btab" onclick="showChart('toprak',this)">🌡️ Toprak</div>
-    <div class="btab" onclick="showChart('sulama',this)">💧 Sulama</div>
-    <div class="btab" onclick="showChart('soguklama',this)">🥶 Soğuklama</div>
-    <div class="btab" onclick="showChart('debi',this)">🌊 Debi</div>
-    <div class="btab" onclick="showChart('iklim',this)">🌍 İklim 2050</div>
-    <div class="btab" onclick="showChart('gecmis',this)">📜 Geçmiş 30 Gün</div>
+  <div class="btabs" role="tablist" aria-label="Hava ve tarımsal analiz grafikleri">
+    <button type="button" class="btab active" role="tab" id="weather-tab-hourly" aria-selected="true" aria-controls="saatlik-wrap" tabindex="0" onclick="showSaatlik(this)">🌡️ Saatlik Detay</button>
+    <button type="button" class="btab" role="tab" id="weather-tab-temp" aria-selected="false" aria-controls="chart-wrap" tabindex="-1" onclick="showChart('sicaklik',this)">📊 Sıcaklık</button>
+    <button type="button" class="btab" role="tab" id="weather-tab-rain" aria-selected="false" aria-controls="chart-wrap" tabindex="-1" onclick="showChart('yagis',this)">🌧️ Yağış</button>
+    <button type="button" class="btab" role="tab" id="weather-tab-humidity" aria-selected="false" aria-controls="chart-wrap" tabindex="-1" onclick="showChart('nem',this)">💧 ET₀ &amp; Nem</button>
+    <button type="button" class="btab" role="tab" id="weather-tab-wind" aria-selected="false" aria-controls="chart-wrap" tabindex="-1" onclick="showChart('ruzgar',this)">💨 Rüzgâr</button>
+    <button type="button" class="btab" role="tab" id="weather-tab-cape" aria-selected="false" aria-controls="chart-wrap" tabindex="-1" onclick="showChart('cape',this)">⚡ CAPE</button>
+    <button type="button" class="btab" role="tab" id="weather-tab-hail" aria-selected="false" aria-controls="chart-wrap" tabindex="-1" onclick="showChart('dolu',this)">🧊 Dolu Riski</button>
+    <button type="button" class="btab" role="tab" id="weather-tab-radiation" aria-selected="false" aria-controls="chart-wrap" tabindex="-1" onclick="showChart('radyasyon',this)">☀️ Radyasyon</button>
+    <button type="button" class="btab" role="tab" id="weather-tab-gdd" aria-selected="false" aria-controls="chart-wrap" tabindex="-1" onclick="showChart('gdd',this)">🌱 GDD</button>
+    <button type="button" class="btab" role="tab" id="weather-tab-soil" aria-selected="false" aria-controls="chart-wrap" tabindex="-1" onclick="showChart('toprak',this)">🌡️ Toprak</button>
+    <button type="button" class="btab" role="tab" id="weather-tab-irrigation" aria-selected="false" aria-controls="chart-wrap" tabindex="-1" onclick="showChart('sulama',this)">💧 Sulama</button>
+    <button type="button" class="btab" role="tab" id="weather-tab-chill" aria-selected="false" aria-controls="chart-wrap" tabindex="-1" onclick="showChart('soguklama',this)">🥶 Soğuklama</button>
+    <button type="button" class="btab" role="tab" id="weather-tab-flow" aria-selected="false" aria-controls="chart-wrap" tabindex="-1" onclick="showChart('debi',this)">🌊 Debi</button>
+    <button type="button" class="btab" role="tab" id="weather-tab-climate" aria-selected="false" aria-controls="chart-wrap" tabindex="-1" onclick="showChart('iklim',this)">🌍 İklim 2050</button>
+    <button type="button" class="btab" role="tab" id="weather-tab-history" aria-selected="false" aria-controls="chart-wrap" tabindex="-1" onclick="showChart('gecmis',this)">📜 Geçmiş 30 Gün</button>
   </div>
-  <div id="saatlik-wrap">
+  <div id="saatlik-wrap" role="tabpanel" aria-labelledby="weather-tab-hourly" tabindex="0">
     <div id="saatlik-grid">
       <div class="sg-labels">
         <div class="sg-lbl" style="height:18px;"></div>
@@ -2735,13 +2742,13 @@ body.light .qbtn-label small{color:#5c6474;}
         <div class="sg-lbl">⛅ Durum</div>
         <div class="sg-lbl">🌡️ Sıcaklık</div>
         <div class="sg-lbl">💨 Rüzgar</div>
-        <div class="sg-lbl">🌬️ Hamle</div>
+        <div class="sg-lbl">🌬️ Rüzgâr Hamlesi</div>
         <div class="sg-lbl">🧭 Yön</div>
       </div>
       <div class="sg-days" id="sg-days"></div>
     </div>
   </div>
-  <div id="chart-wrap"><canvas id="chart-canvas"></canvas></div>
+  <div id="chart-wrap" role="tabpanel" aria-labelledby="weather-tab-temp" tabindex="0"><canvas id="chart-canvas"></canvas></div>
 </div>
 
 <!-- #bottom'un DIŞINDA: overflow:hidden tarafından kırpılmasın, viewport'a göre sabit konumlanır -->
@@ -2763,7 +2770,7 @@ body.light .qbtn-label small{color:#5c6474;}
   <div class="kart y"><div class="v" id="R-ruz">-- km/h</div><div class="l">Rüzgar</div>
     <svg class="kart-spark" id="spark-ruz" viewBox="0 0 56 18" preserveAspectRatio="none"></svg>
   </div>
-  <div class="kart c"><div class="v" id="R-gust">-- km/h</div><div class="l">Rüzgar Gustu</div></div>
+  <div class="kart c"><div class="v" id="R-gust">-- km/h</div><div class="l">Rüzgâr Hamlesi</div></div>
   <div class="kart" style="border-color:#a29bfe33">
     <div class="v" id="R-toprak" style="color:#a29bfe">-- m³/m³</div>
     <div class="l">Toprak Nemi (0-7cm)</div>
@@ -2972,7 +2979,17 @@ function installProviderStatus(){
 window.addEventListener('load',()=>{
  installProviderStatus();
  if(tarimsalPreview) for(const key of [...disabledPreviewOverlays,'firmspts']){
-   const el=document.getElementById('tog-'+key);if(el){el.setAttribute('aria-disabled','true');el.title='Yetkili sunucu yapılandırılmamış';}
+   const el=document.getElementById('tog-'+key);
+   if(el){
+     el.setAttribute('aria-disabled','true');
+     el.title='Önizlemede kapalı: yetkili sunucu servisi yapılandırılmamış';
+     const row=el.closest('.lyr-row');
+     if(row){
+       row.setAttribute('aria-disabled','true');
+       const detail=row.querySelector('[style*="font-size:10px"]');
+       if(detail && !detail.textContent.includes('önizlemede kapalı')) detail.textContent += ' · önizlemede kapalı';
+     }
+   }
  }
 });
 // ── HARİTA ─────────────────────────────────────────────────────────────────
@@ -2985,6 +3002,7 @@ window.addEventListener('load',()=>{
 // SOLA kaymasını sağlar (harita merkezi sağa gidince aynı konum ekranda sola düşer).
 const map = L.map('leafmap', {zoomControl:false, contextmenu:false, zoomSnap:0.5, zoomDelta:0.5, tapHold:true})
   .setView([39.83, 32.60], 8.5);
+map.attributionControl?.setPrefix(false);
 window.map = map; // Global popup system access için
 L.control.zoom({position:'bottomright'}).addTo(map);
 L.control.scale({position:'bottomleft', imperial:false, maxWidth:150}).addTo(map);
@@ -3254,7 +3272,7 @@ const OVERLAY_LEGEND_META = {
   s3lst:      {color:'#e67e22', label:'Sentinel-3 Yüzey Sıcaklığı'},
   s5p:        {color:'#16a085', label:'Sentinel-5P Atmosfer (NO₂)'},
   edo:        {color:'#a04000', label:'Kuraklık İndeksi (EDO)'},
-  firms:      {color:'#ff3d00', label:'Aktif Yangın (NASA FIRMS)'},
+  firms:      {color:'#ff3d00', label:'VIIRS Termal Anomalileri (NASA GIBS)'},
 };
 
 // Tarla parseline tıklandığında — açık/kapalı olmasından bağımsız — otomatik
@@ -8054,14 +8072,14 @@ async function printParcelReport(ada, parsel, mahalle, nitelik, lat, lon, alanM2
       Toprak verileri geometri içindeki örnek noktaların ISRIC SoilGrids küresel modelinden (250 m çözünürlük, 0–5 cm, alan ağırlıklı parsel ortalaması değildir,
       doğrudan saha ölçümü değildir), iklim verileri Open-Meteo tahmin modelinden alınmıştır.
       Kritik ekim/gübreleme kararları için yerinde toprak tahlili yaptırmanız önerilir.
-      Kaynak: ISRIC SoilGrids, Open-Meteo, Ankara Büyükşehir Belediyesi Ankara Tarımsal CBS Platformu.
+      Kaynak: ISRIC SoilGrids ve Open-Meteo; kurumsal veri kapsamı/yayın yetkisi ayrıca doğrulanmalıdır.
     </div>
 
     <div class="pr-footer">
-      <img src="icon-192.png" alt="ABB logosu"/>
+      <span class="preview-mark" aria-hidden="true">CBS</span>
       <div class="pr-footer-text">
-        <div>Ankara Büyükşehir Belediyesi</div>
-        <div>Coğrafi Bilgi Sistemleri Şube Müdürlüğü</div>
+        <div>Ankara Tarımsal CBS — bağımsız önizleme</div>
+        <div>Kurumsal sahiplik ve yayın yetkisi doğrulanmamıştır</div>
       </div>
     </div>
   `;
@@ -8122,13 +8140,13 @@ function printParselCompareTable() {
     <div class="pr-note">
       ⚠️ Bu rapor bilgilendirme amaçlıdır. Toprak verileri ISRIC SoilGrids küresel modelinden (sabit/statik referans),
       iklim verileri Open-Meteo tahmin modelinden alınmıştır. "Ekilen Ürün" sütunu kullanıcı girdisidir, otomatik hesaplanmaz.
-      Kaynak: ISRIC SoilGrids, Open-Meteo, Ankara Büyükşehir Belediyesi Ankara Tarımsal CBS Platformu.
+      Kaynak: ISRIC SoilGrids ve Open-Meteo; kurumsal veri kapsamı/yayın yetkisi ayrıca doğrulanmalıdır.
     </div>
     <div class="pr-footer">
-      <img src="icon-192.png" alt="ABB logosu"/>
+      <span class="preview-mark" aria-hidden="true">CBS</span>
       <div class="pr-footer-text">
-        <div>Ankara Büyükşehir Belediyesi</div>
-        <div>Coğrafi Bilgi Sistemleri Şube Müdürlüğü</div>
+        <div>Ankara Tarımsal CBS — bağımsız önizleme</div>
+        <div>Kurumsal sahiplik ve yayın yetkisi doğrulanmamıştır</div>
       </div>
     </div>
   `;
@@ -8237,6 +8255,43 @@ function closeParselCompare() {
   </div>
   <div class="iig-arrow">⬇️</div>
 </div>
+
+<script>
+(function () {
+  const list = document.querySelector('.btabs[role="tablist"]');
+  if (!list) return;
+  const tabs = Array.from(list.querySelectorAll('[role="tab"]'));
+  const hourly = document.getElementById('saatlik-wrap');
+  const chart = document.getElementById('chart-wrap');
+  function syncSelected(tab) {
+    tabs.forEach(item => {
+      const active = item === tab;
+      item.setAttribute('aria-selected', active ? 'true' : 'false');
+      item.tabIndex = active ? 0 : -1;
+    });
+    const isHourly = tab.id === 'weather-tab-hourly';
+    if (hourly) hourly.hidden = !isHourly;
+    if (chart) {
+      chart.hidden = isHourly;
+      if (!isHourly) chart.setAttribute('aria-labelledby', tab.id);
+    }
+  }
+  tabs.forEach(tab => tab.addEventListener('click', () => syncSelected(tab)));
+  list.addEventListener('keydown', event => {
+    const current = tabs.indexOf(document.activeElement);
+    if (current < 0) return;
+    let next = current;
+    if (event.key === 'ArrowRight') next = (current + 1) % tabs.length;
+    else if (event.key === 'ArrowLeft') next = (current - 1 + tabs.length) % tabs.length;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = tabs.length - 1;
+    else return;
+    event.preventDefault();
+    tabs.forEach((tab, i) => tab.tabIndex = i === next ? 0 : -1);
+    tabs[next].focus();
+  });
+})();
+</script>
 
 </body>
 </html>
