@@ -485,7 +485,7 @@
     ["Nehir", "River"],
     ["Göl", "Lake"],
     ["Baraj", "Reservoir"],
-    ["Deniz", "Sea"]
+    ["Deniz", "Sea"],
     ["Haritada noktalara tıklayarak ölçüm yapın. Bitirmek için çift tıklayın.", "Click points on the map to measure. Double-click to finish."],
     ["ASKİ Baraj Doluluk Oranları", "ASKİ Reservoir Levels"],
     ["°K", "°N"],
