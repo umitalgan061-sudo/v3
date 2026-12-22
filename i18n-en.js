@@ -535,7 +535,16 @@
     ["ÇEVRE & ARAZİ", "ENVIRONMENT & LAND"],
     ["BİTKİ ÖRTÜSÜ", "VEGETATION COVER"],
     ["İKLİM & SICAKLIK", "CLIMATE & TEMPERATURE"],
-    ["SU & NEM", "WATER & MOISTURE"]
+    ["SU & NEM", "WATER & MOISTURE"],
+    ["ÇEVRE & ARAZI", "ENVIRONMENT & LAND"],
+    ["ÇEVRE & ARAZİ", "ENVIRONMENT & LAND"],
+    ["BITKI ÖRTÜSÜ", "VEGETATION COVER"],
+    ["BİTKİ ÖRTÜSÜ", "VEGETATION COVER"],
+    ["İKLIM & TEMPERATURE", "CLIMATE & TEMPERATURE"],
+    ["İKLİM & TEMPERATURE", "CLIMATE & TEMPERATURE"],
+    ["İKLİM & SICAKLIK", "CLIMATE & TEMPERATURE"],
+    ["Mahalle sınırları zoom", "Neighborhood boundaries are visible at zoom"],
+    ["ve üzerinde görünür.", "and above."]
   );
   const exact = new Map(translations);
   const phrases = translations
