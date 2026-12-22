@@ -452,11 +452,8 @@
     ["çift tıklayın", "double-click"],
     ["Buradasınız", "You are here"],
     ["Hassasiyet", "Accuracy"],
-    ["KKB", "NNW"]
-  ];
-
-
-    ["butonunu kullanın.", "button."],
+    ["KKB", "NNW"],
+["butonunu kullanın.", "button."],
     ["Başlık", "Title"],
     ["Hava durumu", "Weather"],
     ["Sıc.", "Temp."],
@@ -489,6 +486,7 @@
     ["Göl", "Lake"],
     ["Baraj", "Reservoir"],
     ["Deniz", "Sea"]
+  ];
 
   const exact = new Map(translations);
   const phrases = translations
