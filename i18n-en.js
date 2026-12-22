@@ -331,9 +331,7 @@
     ["KD", "NE"],
     ["KB", "NW"],
     ["GD", "SE"],
-    ["GB", "SW"]
-  ];
-
+    ["GB", "SW"],
     ["ABB", "Ankara Metropolitan Municipality (ABB)"],
     ["CBS BAŞKENT", "GIS CAPITAL"],
     ["Adres, mahalle veya yer ara…", "Search for an address, neighborhood, or place…"],
@@ -351,6 +349,7 @@
     ["Kasım", "November"],
     ["Aralık", "December"],
     ["KKB", "NNW"],
+  ];
 
   const exact = new Map(translations);
   const phrases = translations
