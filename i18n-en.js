@@ -486,6 +486,15 @@
     ["Göl", "Lake"],
     ["Baraj", "Reservoir"],
     ["Deniz", "Sea"]
+    ["Haritada noktalara tıklayarak ölçüm yapın. Bitirmek için çift tıklayın.", "Click points on the map to measure. Double-click to finish."],
+    ["ASKİ Baraj Doluluk Oranları", "ASKİ Reservoir Levels"],
+    ["°K", "°N"],
+    ["°D", "°E"],
+    ["Konum bulundu", "Location found"],
+    ["Kaydedilmiş konum", "Saved location"],
+    ["Kayıtlı konum", "Saved location"],
+    ["Parsel Karşılaştırması", "Parcel Comparison"],
+    ["İlçe Karşılaştırması", "District Comparison"]
   ];
 
   const exact = new Map(translations);
