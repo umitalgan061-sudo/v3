@@ -122,6 +122,7 @@
     ["Bugün", "Today"],
     ["Çarşamba", "Wednesday"],
     ["Perşembe", "Thursday"],
+    ["Cuma", "Friday"],
     ["Cumartesi", "Saturday"],
     ["Pazartesi", "Monday"],
     ["Salı", "Tuesday"],
@@ -306,6 +307,12 @@
     ["Eki", "Oct"],
     ["Kas", "Nov"],
     ["Ara", "Dec"],
+    ["saat", "hours"],
+    ["sa", "h"],
+    ["D", "E"],
+    ["K", "N"],
+    ["G", "S"],
+    ["B", "W"],
     ["Pzt", "Mon"],
     ["Sal", "Tue"],
     ["Çar", "Wed"],
@@ -335,7 +342,7 @@
 
   const escapeRegExp = value => value.replace(/[.*+?^$()|[\]\\]/g, '\\$&');
   const replacePhrase = (value, from, to) => {
-    const pattern = escapeRegExp(from).replace(/\\ /g, '\\s+');
+    const pattern = from.trim().split(/\\s+/u).map(escapeRegExp).join('\\s+');
     return value.replace(new RegExp(pattern, 'gu'), to);
   };
   const replaceToken = (value, from, to) => {
