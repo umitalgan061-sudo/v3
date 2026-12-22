@@ -334,6 +334,24 @@
     ["GB", "SW"]
   ];
 
+    ["ABB", "Ankara Metropolitan Municipality (ABB)"],
+    ["CBS BAŞKENT", "GIS CAPITAL"],
+    ["Adres, mahalle veya yer ara…", "Search for an address, neighborhood, or place…"],
+    ["birikimi", "accumulation"],
+    ["Ocak", "January"],
+    ["Şubat", "February"],
+    ["Mart", "March"],
+    ["Nisan", "April"],
+    ["Mayıs", "May"],
+    ["Haziran", "June"],
+    ["Temmuz", "July"],
+    ["Ağustos", "August"],
+    ["Eylül", "September"],
+    ["Ekim", "October"],
+    ["Kasım", "November"],
+    ["Aralık", "December"],
+    ["KKB", "NNW"],
+
   const exact = new Map(translations);
   const phrases = translations
     .filter(([from]) => from.length > 2 && /\s|[–—/&₀≤°]/u.test(from))
@@ -358,7 +376,11 @@
     const trailing = value.match(/\s*$/u)?.[0] || '';
     const core = value.slice(leading.length, value.length - trailing.length || value.length);
     if (exact.has(core)) return leading + exact.get(core) + trailing;
-    let output = core;
+    let output = core.replace(
+      /(\d+)\s+saat içinde\s*(\d+)\s+saat don bekleniyor\s+\(ilk:\s*([^)]+)\)/u,
+      (_match, windowHours, frostHours, first) =>
+        frostHours + ' hours of frost are expected within the next ' + windowHours + ' hours (first: ' + first + ')'
+    );
     for (const [from, to] of phrases) output = replacePhrase(output, from, to);
     for (const [from, to] of tokens) output = replaceToken(output, from, to);
     return leading + output + trailing;
@@ -393,13 +415,26 @@
     for (const child of el.childNodes) translateNode(child);
   }
 
+  // Convert the app's explicit tr-TR date formatting calls to English.
+  for (const method of ['toLocaleDateString', 'toLocaleString', 'toLocaleTimeString']) {
+    const original = Date.prototype[method];
+    if (typeof original !== 'function' || original.__englishGIS) continue;
+    const localized = function(locales, options) {
+      const requested = Array.isArray(locales) ? locales : [locales];
+      const useEnglish = requested.some(locale => typeof locale === 'string' && locale.toLowerCase().startsWith('tr'));
+      return original.call(this, useEnglish ? 'en-GB' : locales, options);
+    };
+    localized.__englishGIS = true;
+    Date.prototype[method] = localized;
+  }
+
   function applyEnglish() {
     document.documentElement.lang = 'en';
     document.querySelectorAll('title').forEach(el => { el.textContent = translate(el.textContent); });
     translateNode(document.body);
     if (window.Chart) {
       try {
-        window.Chart.defaults.locale = 'en-US';
+        window.Chart.defaults.locale = 'en-GB';
         if (window.Chart.instances) {
           Object.values(window.Chart.instances).forEach(chart => {
             if (chart.options) {
