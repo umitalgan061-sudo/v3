@@ -344,7 +344,7 @@
 
   const escapeRegExp = value => value.replace(/[.*+?^$()|[\]\\]/g, '\\$&');
   const replacePhrase = (value, from, to) => {
-    const pattern = from.trim().split(/\\s+/u).map(escapeRegExp).join('\\s+');
+    const pattern = from.trim().split(/\s+/u).map(escapeRegExp).join('\\s+');
     return value.replace(new RegExp(pattern, 'gu'), to);
   };
   const replaceToken = (value, from, to) => {
