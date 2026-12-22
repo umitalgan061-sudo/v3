@@ -348,10 +348,7 @@
     ["Kasım", "November"],
     ["Aralık", "December"],
     ["KKB", "NNW"],
-  ];
-
-
-    ["Bağımsız Tarımsal CBS önizlemesi", "Independent Agricultural GIS preview"],
+["Bağımsız Tarımsal CBS önizlemesi", "Independent Agricultural GIS preview"],
     ["Bağımsız harita & agrometeoroloji önizlemesi", "Independent map & agrometeorology preview"],
     ["ABB Resmî Sitesi ↗", "ABB Official Website ↗"],
     ["Ankara Büyükşehir Belediyesi", "Ankara Metropolitan Municipality"],
@@ -456,6 +453,7 @@
     ["Buradasınız", "You are here"],
     ["Hassasiyet", "Accuracy"],
     ["KKB", "NNW"]
+  ];
 
   const exact = new Map(translations);
   const phrases = translations
