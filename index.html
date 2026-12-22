@@ -2203,7 +2203,7 @@ body.light .qbtn-label small{color:#5c6474;}
   <div class="lyr-category expanded">
     <div class="lyr-category-header" onclick="this.parentElement.classList.toggle('expanded')">
       <span class="cat-icon">🌍</span>
-      <span class="cat-name">Çevre &amp; Kuraklık</span>
+      <span class="cat-name">Environment &amp; Land</span>
       <span class="cat-count">5</span>
       <span class="cat-arrow"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     </div>
@@ -2212,8 +2212,8 @@ body.light .qbtn-label small{color:#5c6474;}
         <div class="lyr-row" onclick="toggleOverlay('corine', this.querySelector('.lyr-tog'))">
           <div class="lyr-dot" style="background:#16a085"></div>
           <div style="flex:1">
-            <div>🗺️ Arazi Örtüsü (CORINE)</div>
-            <div style="font-size:10px;color:var(--dim)">CLC+ Backbone 2023 – 10 m, sabit (güncellenmiyor)</div>
+            <div>🗺️ Land Cover (CORINE)</div>
+            <div style="font-size:10px;color:var(--dim)">CLC+ Backbone 2023 – 10 m, static (not updated)</div>
           </div>
           <div class="lyr-tog" id="tog-corine"></div>
         </div>
@@ -2222,8 +2222,8 @@ body.light .qbtn-label small{color:#5c6474;}
         <div class="lyr-row" onclick="toggleOverlay('relief', this.querySelector('.lyr-tog'))">
           <div class="lyr-dot" style="background:#b2bec3"></div>
           <div style="flex:1">
-            <div>⛰️ Yükseklik Kabartması</div>
-            <div style="font-size:10px;color:var(--dim)">ASTER GDEM – 30 m, sabit arazi verisi</div>
+            <div>⛰️ Elevation Relief</div>
+            <div style="font-size:10px;color:var(--dim)">ASTER GDEM – 30 m, static terrain data</div>
           </div>
           <div class="lyr-tog" id="tog-relief"></div>
         </div>
@@ -2232,8 +2232,8 @@ body.light .qbtn-label small{color:#5c6474;}
         <div class="lyr-row" onclick="toggleOverlay('aod', this.querySelector('.lyr-tog'))">
           <div class="lyr-dot" style="background:#c56cf0"></div>
           <div style="flex:1">
-            <div>🌫️ Aerosol Yoğunluğu (AOD)</div>
-            <div style="font-size:10px;color:var(--dim)">MODIS MAIAC – toz/duman, ~4 gün gecikmeli</div>
+            <div>🌫️ Aerosol Optical Depth (AOD)</div>
+            <div style="font-size:10px;color:var(--dim)">MODIS MAIAC – dust/smoke, ~4-day delay</div>
           </div>
           <div class="lyr-tog" id="tog-aod"></div>
         </div>
@@ -2242,8 +2242,8 @@ body.light .qbtn-label small{color:#5c6474;}
         <div class="lyr-row" onclick="toggleOverlay('firms', this.querySelector('.lyr-tog'))">
           <div class="lyr-dot" style="background:#ff3d00"></div>
           <div style="flex:1">
-            <div>🔥 VIIRS Termal Anomalileri (NASA GIBS)</div>
-            <div style="font-size:10px;color:var(--dim)">GIBS WMS karoları; FIRMS nokta API’sinden ayrıdır</div>
+            <div>🔥 VIIRS Thermal Anomalies (NASA GIBS)</div>
+            <div style="font-size:10px;color:var(--dim)">GIBS WMS tiles; separate from the FIRMS point API</div>
           </div>
           <div class="lyr-tog" id="tog-firms"></div>
         </div>
@@ -2252,8 +2252,8 @@ body.light .qbtn-label small{color:#5c6474;}
         <div class="lyr-row" onclick="toggleOverlay('edo', this.querySelector('.lyr-tog'))">
           <div class="lyr-dot" style="background:#a04000"></div>
           <div style="flex:1">
-            <div>🏜️&#160;Kuraklık İndeksi (EDO)</div>
-            <div style="font-size:10px;color:var(--dim)">Combined Drought Indicator – 10 günlük</div>
+            <div>🏜️&#160;Drought Index (EDO)</div>
+            <div style="font-size:10px;color:var(--dim)">Combined Drought Indicator – 10-day</div>
           </div>
           <div class="lyr-tog" id="tog-edo"></div>
         </div>
@@ -2265,7 +2265,7 @@ body.light .qbtn-label small{color:#5c6474;}
   <div class="lyr-category">
     <div class="lyr-category-header" onclick="this.parentElement.classList.toggle('expanded')">
       <span class="cat-icon">🌱</span>
-      <span class="cat-name">Bitki Örtüsü</span>
+      <span class="cat-name">Vegetation Cover</span>
       <span class="cat-count">5</span>
       <span class="cat-arrow"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     </div>
@@ -2274,8 +2274,8 @@ body.light .qbtn-label small{color:#5c6474;}
         <div class="lyr-row" onclick="toggleOverlay('ndvi', this.querySelector('.lyr-tog'))">
           <div class="lyr-dot" style="background:#2ecc71"></div>
           <div style="flex:1">
-            <div>🌱 NDVI Bitki Örtüsü</div>
-            <div style="font-size:10px;color:var(--dim)">NASA MODIS – 8 günlük</div>
+            <div>🌱 NDVI Vegetation Index</div>
+            <div style="font-size:10px;color:var(--dim)">NASA MODIS – 8-day composite</div>
           </div>
           <div class="lyr-tog" id="tog-ndvi"></div>
         </div>
@@ -2284,8 +2284,8 @@ body.light .qbtn-label small{color:#5c6474;}
         <div class="lyr-row" onclick="toggleOverlay('evi', this.querySelector('.lyr-tog'))">
           <div class="lyr-dot" style="background:#00b894"></div>
           <div style="flex:1">
-            <div>🌿 EVI Gelişmiş Bitki İndeksi</div>
-            <div style="font-size:10px;color:var(--dim)">NASA MODIS – 8 günlük</div>
+            <div>🌿 EVI Enhanced Vegetation Index</div>
+            <div style="font-size:10px;color:var(--dim)">NASA MODIS – 8-day composite</div>
           </div>
           <div class="lyr-tog" id="tog-evi"></div>
         </div>
@@ -2294,8 +2294,8 @@ body.light .qbtn-label small{color:#5c6474;}
         <div class="lyr-row" onclick="toggleOverlay('lai', this.querySelector('.lyr-tog'))">
           <div class="lyr-dot" style="background:#55efc4"></div>
           <div style="flex:1">
-            <div>🍃 Yaprak Alan İndeksi (LAI)</div>
-            <div style="font-size:10px;color:var(--dim)">NASA MODIS – 4 günlük</div>
+            <div>🍃 Leaf Area Index (LAI)</div>
+            <div style="font-size:10px;color:var(--dim)">NASA MODIS – 4-day composite</div>
           </div>
           <div class="lyr-tog" id="tog-lai"></div>
         </div>
@@ -2304,8 +2304,8 @@ body.light .qbtn-label small{color:#5c6474;}
         <div class="lyr-row" onclick="toggleOverlay('fpar', this.querySelector('.lyr-tog'))">
           <div class="lyr-dot" style="background:#badc58"></div>
           <div style="flex:1">
-            <div>☀️ FPAR Işık Soğurumu</div>
-            <div style="font-size:10px;color:var(--dim)">NASA MODIS – 4 günlük</div>
+            <div>☀️ FPAR Light Absorption</div>
+            <div style="font-size:10px;color:var(--dim)">NASA MODIS – 4-day composite</div>
           </div>
           <div class="lyr-tog" id="tog-fpar"></div>
         </div>
@@ -2314,8 +2314,8 @@ body.light .qbtn-label small{color:#5c6474;}
         <div class="lyr-row" onclick="toggleOverlay('fotosentez', this.querySelector('.lyr-tog'))">
           <div class="lyr-dot" style="background:#6ab04c"></div>
           <div style="flex:1">
-            <div>🌿 Net Fotosentez</div>
-            <div style="font-size:10px;color:var(--dim)">NASA MODIS – 8 günlük</div>
+            <div>🌿 Net Photosynthesis</div>
+            <div style="font-size:10px;color:var(--dim)">NASA MODIS – 8-day composite</div>
           </div>
           <div class="lyr-tog" id="tog-fotosentez"></div>
         </div>
@@ -2327,7 +2327,7 @@ body.light .qbtn-label small{color:#5c6474;}
   <div class="lyr-category">
     <div class="lyr-category-header" onclick="this.parentElement.classList.toggle('expanded')">
       <span class="cat-icon">🧪</span>
-      <span class="cat-name">Toprak Özellikleri</span>
+      <span class="cat-name">Soil Properties</span>
       <span class="cat-count">9</span>
       <span class="cat-arrow"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     </div>
@@ -2336,8 +2336,8 @@ body.light .qbtn-label small{color:#5c6474;}
         <div class="lyr-row" onclick="toggleOverlay('soilph', this.querySelector('.lyr-tog'))">
           <div class="lyr-dot" style="background:#9b59b6"></div>
           <div style="flex:1">
-            <div>🧪 Toprak pH (0–5 cm)</div>
-            <div style="font-size:10px;color:var(--dim)">ISRIC SoilGrids, sabit referans</div>
+            <div>🧪 Soil pH (0–5 cm)</div>
+            <div style="font-size:10px;color:var(--dim)">ISRIC SoilGrids – static reference data</div>
           </div>
           <div class="lyr-tog" id="tog-soilph"></div>
         </div>
@@ -2346,8 +2346,8 @@ body.light .qbtn-label small{color:#5c6474;}
         <div class="lyr-row" onclick="toggleOverlay('soc', this.querySelector('.lyr-tog'))">
           <div class="lyr-dot" style="background:#8d6e63"></div>
           <div style="flex:1">
-            <div>🟫 Organik Karbon (0–5 cm)</div>
-            <div style="font-size:10px;color:var(--dim)">ISRIC SoilGrids, sabit referans</div>
+            <div>🟫 Organic Carbon (0–5 cm)</div>
+            <div style="font-size:10px;color:var(--dim)">ISRIC SoilGrids – static reference data</div>
           </div>
           <div class="lyr-tog" id="tog-soc"></div>
         </div>
@@ -2356,8 +2356,8 @@ body.light .qbtn-label small{color:#5c6474;}
         <div class="lyr-row" onclick="toggleOverlay('clay', this.querySelector('.lyr-tog'))">
           <div class="lyr-dot" style="background:#d35400"></div>
           <div style="flex:1">
-            <div>🏺 Kil Oranı (0–5 cm)</div>
-            <div style="font-size:10px;color:var(--dim)">ISRIC SoilGrids, sabit referans</div>
+            <div>🏺 Clay Content (0–5 cm)</div>
+            <div style="font-size:10px;color:var(--dim)">ISRIC SoilGrids – static reference data</div>
           </div>
           <div class="lyr-tog" id="tog-clay"></div>
         </div>
@@ -2366,8 +2366,8 @@ body.light .qbtn-label small{color:#5c6474;}
         <div class="lyr-row" onclick="toggleOverlay('sand', this.querySelector('.lyr-tog'))">
           <div class="lyr-dot" style="background:#f1c40f"></div>
           <div style="flex:1">
-            <div>🟡 Kum Oranı (0–5 cm)</div>
-            <div style="font-size:10px;color:var(--dim)">ISRIC SoilGrids, sabit referans</div>
+            <div>🟡 Sand Content (0–5 cm)</div>
+            <div style="font-size:10px;color:var(--dim)">ISRIC SoilGrids – static reference data</div>
           </div>
           <div class="lyr-tog" id="tog-sand"></div>
         </div>
@@ -2376,8 +2376,8 @@ body.light .qbtn-label small{color:#5c6474;}
         <div class="lyr-row" onclick="toggleOverlay('silt', this.querySelector('.lyr-tog'))">
           <div class="lyr-dot" style="background:#a0826d"></div>
           <div style="flex:1">
-            <div>🟤 Silt (ince toprak fraksiyonu, 0–5 cm)</div>
-            <div style="font-size:10px;color:var(--dim)">ISRIC SoilGrids – doku üçlüsü, sabit referans</div>
+            <div>🟤 Silt (fine soil fraction, 0–5 cm)</div>
+            <div style="font-size:10px;color:var(--dim)">ISRIC SoilGrids – soil texture fractions, static reference</div>
           </div>
           <div class="lyr-tog" id="tog-silt"></div>
         </div>
@@ -2386,8 +2386,8 @@ body.light .qbtn-label small{color:#5c6474;}
         <div class="lyr-row" onclick="toggleOverlay('nitrogen', this.querySelector('.lyr-tog'))">
           <div class="lyr-dot" style="background:#6c5ce7"></div>
           <div style="flex:1">
-            <div>🧬 Azot İçeriği (0–5 cm)</div>
-            <div style="font-size:10px;color:var(--dim)">ISRIC SoilGrids, sabit referans</div>
+            <div>🧬 Nitrogen Content (0–5 cm)</div>
+            <div style="font-size:10px;color:var(--dim)">ISRIC SoilGrids – static reference data</div>
           </div>
           <div class="lyr-tog" id="tog-nitrogen"></div>
         </div>
@@ -2396,8 +2396,8 @@ body.light .qbtn-label small{color:#5c6474;}
         <div class="lyr-row" onclick="toggleOverlay('cec', this.querySelector('.lyr-tog'))">
           <div class="lyr-dot" style="background:#00cec9"></div>
           <div style="flex:1">
-            <div>⚡ Katyon Değişim Kapasitesi (CEC)</div>
-            <div style="font-size:10px;color:var(--dim)">ISRIC SoilGrids – verimlilik, sabit referans</div>
+            <div>⚡ Cation Exchange Capacity (CEC)</div>
+            <div style="font-size:10px;color:var(--dim)">ISRIC SoilGrids – soil fertility, static reference</div>
           </div>
           <div class="lyr-tog" id="tog-cec"></div>
         </div>
@@ -2406,8 +2406,8 @@ body.light .qbtn-label small{color:#5c6474;}
         <div class="lyr-row" onclick="toggleOverlay('bdod', this.querySelector('.lyr-tog'))">
           <div class="lyr-dot" style="background:#636e72"></div>
           <div style="flex:1">
-            <div>🧱 Hacim Ağırlığı (0–5 cm)</div>
-            <div style="font-size:10px;color:var(--dim)">ISRIC SoilGrids – sıkışma, sabit referans</div>
+            <div>🧱 Bulk Density (0–5 cm)</div>
+            <div style="font-size:10px;color:var(--dim)">ISRIC SoilGrids – soil compaction, static reference</div>
           </div>
           <div class="lyr-tog" id="tog-bdod"></div>
         </div>
@@ -2416,8 +2416,8 @@ body.light .qbtn-label small{color:#5c6474;}
         <div class="lyr-row" onclick="toggleOverlay('wrb', this.querySelector('.lyr-tog'))">
           <div class="lyr-dot" style="background:#e58e26"></div>
           <div style="flex:1">
-            <div>🗂️ WRB Toprak Sınıfı</div>
-            <div style="font-size:10px;color:var(--dim)">ISRIC – en olası toprak tipi, sabit referans</div>
+            <div>🗂️ WRB Soil Classification</div>
+            <div style="font-size:10px;color:var(--dim)">ISRIC – most likely soil type, static reference</div>
           </div>
           <div class="lyr-tog" id="tog-wrb"></div>
         </div>
@@ -2430,7 +2430,7 @@ body.light .qbtn-label small{color:#5c6474;}
   <div class="lyr-category">
     <div class="lyr-category-header" onclick="this.parentElement.classList.toggle('expanded')">
       <span class="cat-icon">🌡️</span>
-      <span class="cat-name">İklim & Sıcaklık</span>
+      <span class="cat-name">Climate &amp; Temperature</span>
       <span class="cat-count">2</span>
       <span class="cat-arrow"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     </div>
@@ -2439,8 +2439,8 @@ body.light .qbtn-label small{color:#5c6474;}
         <div class="lyr-row" onclick="toggleOverlay('lst', this.querySelector('.lyr-tog'))">
           <div class="lyr-dot" style="background:#e17055"></div>
           <div style="flex:1">
-            <div>🌡️ Yüzey Sıcaklığı (LST)</div>
-            <div style="font-size:10px;color:var(--dim)">NASA MODIS – günlük</div>
+            <div>🌡️ Land Surface Temperature (LST)</div>
+            <div style="font-size:10px;color:var(--dim)">NASA MODIS – daily</div>
           </div>
           <div class="lyr-tog" id="tog-lst"></div>
         </div>
@@ -2449,8 +2449,8 @@ body.light .qbtn-label small{color:#5c6474;}
         <div class="lyr-row" onclick="toggleOverlay('snow', this.querySelector('.lyr-tog'))">
           <div class="lyr-dot" style="background:#dfe6e9"></div>
           <div style="flex:1">
-            <div>❄️ Kar Örtüsü (NDSI)</div>
-            <div style="font-size:10px;color:var(--dim)">NASA MODIS – günlük</div>
+            <div>❄️ Snow Cover (NDSI)</div>
+            <div style="font-size:10px;color:var(--dim)">NASA MODIS – daily</div>
           </div>
           <div class="lyr-tog" id="tog-snow"></div>
         </div>
@@ -2462,7 +2462,7 @@ body.light .qbtn-label small{color:#5c6474;}
   <div class="lyr-category">
     <div class="lyr-category-header" onclick="this.parentElement.classList.toggle('expanded')">
       <span class="cat-icon">💧</span>
-      <span class="cat-name">Su & Nem</span>
+      <span class="cat-name">Water &amp; Moisture</span>
       <span class="cat-count">1</span>
       <span class="cat-arrow"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     </div>
@@ -2471,8 +2471,8 @@ body.light .qbtn-label small{color:#5c6474;}
         <div class="lyr-row" onclick="toggleOverlay('smap', this.querySelector('.lyr-tog'))">
           <div class="lyr-dot" style="background:#0984e3"></div>
           <div style="flex:1">
-            <div>💧 Kök Bölgesi Toprak Nemi</div>
-            <div style="font-size:10px;color:var(--dim)">NASA SMAP L4 – 0-100 cm, ~3 saatlik güncelleme</div>
+            <div>💧 Root Zone Soil Moisture</div>
+            <div style="font-size:10px;color:var(--dim)">NASA SMAP L4 – 0–100 cm, updated approximately every 3 hours</div>
           </div>
           <div class="lyr-tog" id="tog-smap"></div>
         </div>
@@ -2493,8 +2493,8 @@ body.light .qbtn-label small{color:#5c6474;}
         <div class="lyr-row" onclick="toggleOverlay('s2rgb', this.querySelector('.lyr-tog'))">
           <div class="lyr-dot" style="background:#8e44ad"></div>
           <div style="flex:1">
-            <div>🛰️&#160;Sentinel&#8209;2 Gerçek Renkli</div>
-            <div style="font-size:10px;color:var(--dim)">L2A – 10 m, son 30 gün</div>
+            <div>🛰️&#160;Sentinel&#8209;2 True Color</div>
+            <div style="font-size:10px;color:var(--dim)">L2A – 10 m, last 30 days</div>
           </div>
           <div class="lyr-tog" id="tog-s2rgb"></div>
         </div>
@@ -2503,8 +2503,8 @@ body.light .qbtn-label small{color:#5c6474;}
         <div class="lyr-row" onclick="toggleOverlay('ndvi10', this.querySelector('.lyr-tog'))">
           <div class="lyr-dot" style="background:#27ae60"></div>
           <div style="flex:1">
-            <div>🌱&#160;Gerçek NDVI (Sentinel&#8209;2)</div>
-            <div style="font-size:10px;color:var(--dim)">10 m, son 30 gün – evalscript ile hesaplanmış</div>
+            <div>🌱&#160;True NDVI (Sentinel&#8209;2)</div>
+            <div style="font-size:10px;color:var(--dim)">10 m, last 30 days – calculated using an evalscript</div>
           </div>
           <div class="lyr-tog" id="tog-ndvi10"></div>
         </div>
@@ -2514,7 +2514,7 @@ body.light .qbtn-label small{color:#5c6474;}
           <div class="lyr-dot" style="background:#34495e"></div>
           <div style="flex:1">
             <div>📡&#160;Sentinel&#8209;1 Radar (SAR)</div>
-            <div style="font-size:10px;color:var(--dim)">Son 30 gün, buluttan etkilenmez, VV geri saçılım</div>
+            <div style="font-size:10px;color:var(--dim)">Last 30 days, cloud-independent, VV backscatter</div>
           </div>
           <div class="lyr-tog" id="tog-s1sar"></div>
         </div>
@@ -2523,8 +2523,8 @@ body.light .qbtn-label small{color:#5c6474;}
         <div class="lyr-row" onclick="toggleOverlay('s3lst', this.querySelector('.lyr-tog'))">
           <div class="lyr-dot" style="background:#e67e22"></div>
           <div style="flex:1">
-            <div>🌡️&#160;Sentinel&#8209;3 Yüzey Sıcaklığı</div>
-            <div style="font-size:10px;color:var(--dim)">SLSTR – geniş alan, günlük</div>
+            <div>🌡️&#160;Sentinel&#8209;3 Surface Temperature</div>
+            <div style="font-size:10px;color:var(--dim)">SLSTR – wide coverage, daily</div>
           </div>
           <div class="lyr-tog" id="tog-s3lst"></div>
         </div>
@@ -2533,8 +2533,8 @@ body.light .qbtn-label small{color:#5c6474;}
         <div class="lyr-row" onclick="toggleOverlay('s5p', this.querySelector('.lyr-tog'))">
           <div class="lyr-dot" style="background:#16a085"></div>
           <div style="flex:1">
-            <div>💨&#160;Sentinel&#8209;5P Atmosfer (NO₂)</div>
-            <div style="font-size:10px;color:var(--dim)">Görsel yok, tıklayınca son 30 günün ortalaması</div>
+            <div>💨&#160;Sentinel&#8209;5P Atmosphere (NO₂)</div>
+            <div style="font-size:10px;color:var(--dim)">No visual layer; clicking shows the average for the last 30 days</div>
           </div>
           <div class="lyr-tog" id="tog-s5p"></div>
         </div>
@@ -6886,7 +6886,7 @@ async function fetchSmapSection(lat, lon) {
     const j = await r.json();
     const v = j?.current?.soil_moisture_27_to_81cm;
     if(v == null) return null;
-    return `<div class="popup-section"><div class="popup-label">💧 Kök Bölgesi Toprak Nemi (27–81 cm)</div>
+    return `<div class="popup-section"><div class="popup-label">💧 Root Zone Soil Moisture (27–81 cm)</div>
       <div class="popup-value"><strong>${v.toFixed(3)} m³/m³</strong>
       <br/><small style="color:var(--dim);">Open-Meteo NWP toprak nemi modeli — anlık (harita katmanındaki NASA SMAP'ten farklı bir kaynaktır)</small></div></div>`;
   } catch { return null; }
