@@ -308,6 +308,8 @@
     ["Kas", "Nov"],
     ["Ara", "Dec"],
     ["saat", "hours"],
+    ["gün", "days"],
+    ["maks", "max"],
     ["sa", "h"],
     ["D", "E"],
     ["K", "N"],
