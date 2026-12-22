@@ -455,6 +455,41 @@
     ["KKB", "NNW"]
   ];
 
+
+    ["butonunu kullanın.", "button."],
+    ["Başlık", "Title"],
+    ["Hava durumu", "Weather"],
+    ["Sıc.", "Temp."],
+    ["Rüzg.", "Wind"],
+    ["İşlem tamamlandı", "Operation completed"],
+    ["İşlem başarısız", "Operation failed"],
+    ["Katman seçenekleri", "Layer options"],
+    ["Harita üzerindeki öğeler", "Map features"],
+    ["Veri kapsamı", "Data coverage"],
+    ["Önizleme", "Preview"],
+    ["resmî", "official"],
+    ["Ayrı site", "External site"],
+    ["Çalışma alanı", "Workspace"],
+    ["Yapılaşmış Area", "Built-up Areas"],
+    ["Herdem Yeşil", "Evergreen"],
+    ["İğne Yapraklı", "Coniferous"],
+    ["Yaprak Döken", "Deciduous"],
+    ["Bitki Örtüsü", "Vegetation Cover"],
+    ["Otsu", "Herbaceous"],
+    ["Odunsu", "Woody"],
+    ["Mera", "Pasture"],
+    ["Çayır", "Meadow"],
+    ["Çıplak", "Bare"],
+    ["Seyrek", "Sparse"],
+    ["Tuzla", "Salt flat"],
+    ["Kum", "Sand"],
+    ["Kayalık", "Rocky"],
+    ["Buzul", "Glacier"],
+    ["Nehir", "River"],
+    ["Göl", "Lake"],
+    ["Baraj", "Reservoir"],
+    ["Deniz", "Sea"]
+
   const exact = new Map(translations);
   const phrases = translations
     .filter(([from]) => from.length > 2 && /\s|[–—/&₀≤°]/u.test(from))
@@ -529,6 +564,18 @@
     };
     localized.__englishGIS = true;
     Date.prototype[method] = localized;
+  }
+
+  // Keep numeric output (coordinates, volumes and measurements) in English format too.
+  const originalNumberLocale = Number.prototype.toLocaleString;
+  if (typeof originalNumberLocale === 'function' && !originalNumberLocale.__englishGIS) {
+    const localizedNumber = function(locales, options) {
+      const requested = Array.isArray(locales) ? locales : [locales];
+      const useEnglish = requested.some(locale => typeof locale === 'string' && locale.toLowerCase().startsWith('tr'));
+      return originalNumberLocale.call(this, useEnglish ? 'en-GB' : locales, options);
+    };
+    localizedNumber.__englishGIS = true;
+    Number.prototype.toLocaleString = localizedNumber;
   }
 
   function applyEnglish() {
