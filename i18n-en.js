@@ -402,7 +402,31 @@
         window.Chart.defaults.locale = 'en-US';
         if (window.Chart.instances) {
           Object.values(window.Chart.instances).forEach(chart => {
-            if (chart.options) chart.options.locale = 'en-US';
+            if (chart.options) {
+              chart.options.locale = 'en-US';
+              if (chart.options.plugins) {
+                Object.values(chart.options.plugins).forEach(plugin => {
+                  if (plugin && typeof plugin.text === 'string') plugin.text = translate(plugin.text);
+                });
+              }
+              if (chart.options.scales) {
+                Object.values(chart.options.scales).forEach(scale => {
+                  if (scale && scale.title && typeof scale.title.text === 'string') {
+                    scale.title.text = translate(scale.title.text);
+                  }
+                });
+              }
+            }
+            if (chart.data) {
+              if (Array.isArray(chart.data.labels)) {
+                chart.data.labels = chart.data.labels.map(label => typeof label === 'string' ? translate(label) : label);
+              }
+              if (Array.isArray(chart.data.datasets)) {
+                chart.data.datasets.forEach(dataset => {
+                  if (dataset && typeof dataset.label === 'string') dataset.label = translate(dataset.label);
+                });
+              }
+            }
             chart.update('none');
           });
         }
