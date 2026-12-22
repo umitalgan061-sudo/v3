@@ -4041,7 +4041,7 @@ function toggleLayer(key, btn) {
   if(key === 'mahalle') {
     syncMahalleVisibility();
     if(btn.classList.contains('on') && map.getZoom() < MAHALLE_MIN_ZOOM)
-      showToast(`Mahalle sınırları zoom ${MAHALLE_MIN_ZOOM} ve üzerinde görünür.`, 'bilgi');
+      showToast(`Neighborhood boundaries are visible at zoom ${MAHALLE_MIN_ZOOM} and above.`, 'bilgi');
     saveUiState();
     if(typeof renderLegend === 'function') renderLegend();
     if(typeof syncLayerOpacityRow === 'function') syncLayerOpacityRow(btn, key, false, btn.classList.contains('on'));
