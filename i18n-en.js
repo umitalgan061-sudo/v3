@@ -497,6 +497,46 @@
     ["İlçe Karşılaştırması", "District Comparison"]
   ];
 
+
+  // Complete English labels for the Analysis Layers panel and its sublayers.
+  translations.push(
+    ["Çevre & Kuraklık", "Environment & Land"],
+    ["Çevre & Arazi", "Environment & Land"],
+    ["Bitki Örtüsü", "Vegetation Cover"],
+    ["Toprak Özellikleri", "Soil Properties"],
+    ["İklim & Sıcaklık", "Climate & Temperature"],
+    ["Su & Nem", "Water & Moisture"],
+    ["Arazi Örtüsü (CORINE)", "Land Cover (CORINE)"],
+    ["Yükseklik Kabartması", "Elevation Relief"],
+    ["Aerosol Yoğunluğu (AOD)", "Aerosol Optical Depth (AOD)"],
+    ["VIIRS Termal Anomalileri (NASA GIBS)", "VIIRS Thermal Anomalies (NASA GIBS)"],
+    ["Kuraklık İndeksi (EDO)", "Drought Index (EDO)"],
+    ["NDVI Bitki Örtüsü", "NDVI Vegetation Index"],
+    ["EVI Gelişmiş Bitki İndeksi", "EVI Enhanced Vegetation Index"],
+    ["Yaprak Alan İndeksi (LAI)", "Leaf Area Index (LAI)"],
+    ["FPAR Işık Soğurumu", "FPAR Light Absorption"],
+    ["Net Fotosentez", "Net Photosynthesis"],
+    ["Organik Karbon (0–5 cm)", "Organic Carbon (0–5 cm)"],
+    ["Kil Oranı (0–5 cm)", "Clay Content (0–5 cm)"],
+    ["Kum Oranı (0–5 cm)", "Sand Content (0–5 cm)"],
+    ["Silt (ince toprak fraksiyonu, 0–5 cm)", "Silt (fine soil fraction, 0–5 cm)"],
+    ["Azot İçeriği (0–5 cm)", "Nitrogen Content (0–5 cm)"],
+    ["Katyon Değişim Kapasitesi (CEC)", "Cation Exchange Capacity (CEC)"],
+    ["Hacim Ağırlığı (0–5 cm)", "Bulk Density (0–5 cm)"],
+    ["WRB Toprak Sınıfı", "WRB Soil Classification"],
+    ["Yüzey Sıcaklığı (LST)", "Land Surface Temperature (LST)"],
+    ["Kar Örtüsü (NDSI)", "Snow Cover (NDSI)"],
+    ["Kök Bölgesi Toprak Nemi", "Root Zone Soil Moisture"],
+    ["Gerçek Renkli", "True Color"],
+    ["Gerçek NDVI", "True NDVI"],
+    ["Sentinel-3 Yüzey Sıcaklığı", "Sentinel-3 Surface Temperature"],
+    ["Sentinel-5P Atmosfer", "Sentinel-5P Atmosphere"],
+    ["Ankara ili içinde arama yapılmaktadır", "Searching within Ankara Province"],
+    ["ÇEVRE & ARAZİ", "ENVIRONMENT & LAND"],
+    ["BİTKİ ÖRTÜSÜ", "VEGETATION COVER"],
+    ["İKLİM & SICAKLIK", "CLIMATE & TEMPERATURE"],
+    ["SU & NEM", "WATER & MOISTURE"]
+  );
   const exact = new Map(translations);
   const phrases = translations
     .filter(([from]) => from.length > 2 && /\s|[–—/&₀≤°]/u.test(from))
