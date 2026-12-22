@@ -332,7 +332,6 @@
     ["KB", "NW"],
     ["GD", "SE"],
     ["GB", "SW"],
-    ["ABB", "Ankara Metropolitan Municipality (ABB)"],
     ["CBS BAŞKENT", "GIS CAPITAL"],
     ["Adres, mahalle veya yer ara…", "Search for an address, neighborhood, or place…"],
     ["birikimi", "accumulation"],
