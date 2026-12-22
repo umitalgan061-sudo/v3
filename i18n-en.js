@@ -526,7 +526,8 @@
       (_match, windowHours, frostHours, first) =>
         frostHours + ' hours of frost are expected within the next ' + windowHours + ' hours (first: ' + first + ')'
     );
-    for (const [from, to] of phrases) output = replacePhrase(output, from, to);
+
+    output = output.replace(/°K/gu, '°N').replace(/°D/gu, '°E');    for (const [from, to] of phrases) output = replacePhrase(output, from, to);
     for (const [from, to] of tokens) output = replaceToken(output, from, to);
     return leading + output + trailing;
   }
